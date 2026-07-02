@@ -28,12 +28,9 @@ void i18n
       order: ["cookie", "navigator", "htmlTag"],
       lookupCookie: "i18next",
       caches: ["cookie"],
-      // 不支持的语言归一到 fallbackLng，避免 cookie 持久化无效语言串
-      // （detector 缓存的是 i18n.language，而非 resolvedLanguage）。
+
       convertDetectedLanguage: (l) => normalizeLanguage(l) ?? fallbackLng,
     },
-    // 当前模板用 flat dotted key + 单 namespace。两个 separator 都关掉，
-    // 让整个字符串作字面 key，不被切成 ns/key/subkey。
     keySeparator: false,
     nsSeparator: false,
     interpolation: { escapeValue: false },
