@@ -312,7 +312,7 @@ export default function UserManagement() {
                     <select
                       value={newUser.academicYear}
                       onChange={(e) => setNewUser({ ...newUser, academicYear: Number(e.target.value) })}
-                      className="w-full rounded-md border border-[hsl(var(--color-border))] bg-[hsl(var(--color-card))] px-2 py-1.5 text-xs"
+                      className="w-full rounded-md border border-[hsl(var(--color-border))] bg-card px-2 py-1.5 text-xs"
                     >
                       <option value={4}>4th Year</option>
                       <option value={5}>5th Year</option>

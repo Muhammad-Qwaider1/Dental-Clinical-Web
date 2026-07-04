@@ -9,8 +9,8 @@
     --color-raised:      181 87% 10%;   /* #032F30 */
     --color-muted-bg:    182 84% 24%;   /* #0A7075 */
     --color-primary:     183 87% 33%;   /* #0C969C */
-    --color-highlight:   203 36% 58%;   /* #6BA3BE */
-    --color-border:      203 42% 27%;   /* #274D60 */
+    --color-highlight:   203 36% 68%;   /* #6BA3BE */
+    --color-border:      203 42% 37%;   /* #274D60 */
 
     /* ── Semantic Mappings ── */
     --background:        var(--color-base);
