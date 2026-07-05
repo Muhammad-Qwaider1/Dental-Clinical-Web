@@ -13,7 +13,8 @@ export interface User {
   universityId?: string;
   academicYear?: number;
   cohortGroup?: string;
-  status?: "active" | "suspended"; 
+  status?: "active" | "frozen"; 
+  phone?: string;
   permissions?: {
     canEditRubrics: boolean;
     canReassignCases: boolean;
