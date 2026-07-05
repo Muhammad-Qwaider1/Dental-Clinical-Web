@@ -3,122 +3,75 @@
 @tailwind utilities;
 
 @layer base {
+  /*(Light Mode)*/
   :root {
-    /* ── Dental System Dark Palette ── */
-    --color-base:        178 76% 5%;     /* #031716 */
-    --color-raised:      181 87% 10%;   /* #032F30 */
-    --color-muted-bg:    182 84% 24%;   /* #0A7075 */
-    --color-primary:     183 87% 33%;   /* #0C969C */
-    --color-highlight:   203 36% 68%;   /* #6BA3BE */
-    --color-border:      203 42% 37%;   /* #274D60 */
+    --color-base:        205 58% 88%;       /* #F2F2F2 - لون الأرضية الأساسي */
+    --color-raised:      0 0% 100%;      /* أبيض للكروت (لإظهار التباين) */
+    /* --color-muted-bg:    203 76% 89%;    #D0E5F2 - لون الخلفيات الثانوية المتوازي */
+    --color-primary:     168 75% 30%;    /* #107369 - لون الأزرار الأساسي */
+    --color-accent:      181 74% 52%;    /* #32D9D9 - لون التأكيد */
+    --color-highlight:   194 94% 28%;
 
-    /* ── Semantic Mappings ── */
     --background:        var(--color-base);
     --foreground:        var(--color-highlight);
-
     --card:              var(--color-raised);
     --card-foreground:   var(--color-highlight);
-
     --popover:           var(--color-raised);
     --popover-foreground: var(--color-highlight);
-
     --primary:           var(--color-primary);
-    --primary-foreground: 178 76% 5%;
-
+    --primary-foreground: 0 0% 100%;
     --secondary:         var(--color-muted-bg);
     --secondary-foreground: var(--color-highlight);
+    --muted:             var(--color-muted-bg);
+    --muted-foreground:  203 20% 45%;
+    --border:            var(--color-border);
+    --input:             var(--color-border);
+    --ring:              var(--color-primary);
+    
+    --radius:            0.6rem;
+  }
 
+  /*(Dark Mode)*/
+
+  html.dark, .dark {
+    --color-base:        178 76% 5%;     /* #031716 */
+    --color-raised:      181 87% 10%;    /* #032F30 */
+    --color-muted-bg:    182 84% 24%;    /* #0A7075 */
+    --color-primary:     183 87% 33%;    /* #0C969C */
+    --color-highlight:   203 36% 68%;    /* #6BA3BE */
+    --color-border:      203 42% 37%;    /* #274D60 */
+
+    --background:        var(--color-base);
+    --foreground:        var(--color-highlight);
+    --card:              var(--color-raised);
+    --card-foreground:   var(--color-highlight);
+    --popover:           var(--color-raised);
+    --popover-foreground: var(--color-highlight);
+    --primary:           var(--color-primary);
+    --primary-foreground: 178 76% 5%;
+    --secondary:         var(--color-muted-bg);
+    --secondary-foreground: var(--color-highlight);
     --muted:             var(--color-raised);
     --muted-foreground:  var(--color-border);
-
-    --accent:            var(--color-muted-bg);
-    --accent-foreground: var(--color-highlight);
-
-    --destructive:       0 72% 51%;
-    --destructive-foreground: 0 0% 100%;
-
     --border:            var(--color-border);
-    --input:             var(--color-raised);
+    --input:             var(--color-border);
     --ring:              var(--color-primary);
-
-    --radius: 0.625rem;
-
-    /* ── Sidebar tokens ── */
-    --sidebar-background:         var(--color-raised);
-    --sidebar-foreground:         var(--color-highlight);
-    --sidebar-primary:            var(--color-primary);
-    --sidebar-primary-foreground: 178 76% 5%;
-    --sidebar-accent:             var(--color-muted-bg);
-    --sidebar-accent-foreground:  var(--color-highlight);
-    --sidebar-border:             var(--color-border);
-    --sidebar-ring:               var(--color-primary);
-
-    /* ── Custom tokens ── */
-    --gradient-brand: linear-gradient(135deg, hsl(var(--color-raised)), hsl(var(--color-base)));
-    --gradient-glow:  linear-gradient(135deg, hsl(var(--color-primary)), hsl(var(--color-muted-bg)));
-    --shadow-card:    0 4px 24px -4px hsl(var(--color-primary) / 0.18);
-    --shadow-glow:    0 0 32px hsl(var(--color-primary) / 0.22);
-    --transition-ui:  all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
 
 @layer base {
   * {
-    @apply border-border;
+    border-color: hsl(var(--border));
   }
-
   body {
-    @apply bg-background text-foreground antialiased;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
     font-family: 'Inter', 'DM Sans', system-ui, sans-serif;
-  }
-
-  h1, h2, h3, h4, h5 {
-    color: hsl(var(--color-primary));
+    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
   }
 }
 
-html,
-body,
-#root {
+html, body, #root {
   width: 100%;
   height: 100%;
-}
-
-/* ── Scrollbar Styling ── */
-::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
-}
-::-webkit-scrollbar-track {
-  background: hsl(var(--color-base));
-}
-::-webkit-scrollbar-thumb {
-  background: hsl(var(--color-border));
-  border-radius: 99px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--color-muted-bg));
-}
-
-/* ── Glow effects ── */
-.glow-primary {
-  box-shadow: var(--shadow-glow);
-}
-
-/* ── Fade-in animation ── */
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(12px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.animate-fade-in-up {
-  animation: fadeInUp 0.35s cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-
-/* ── Pulse dot ── */
-@keyframes pulseDot {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.35; }
-}
-.animate-pulse-dot {
-  animation: pulseDot 1.8s ease-in-out infinite;
 }
