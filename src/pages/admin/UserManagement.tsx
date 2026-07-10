@@ -737,18 +737,7 @@ const handleSaveEdit = () => {
 
               {editingUser.role === "student" ? (
                 <div className="space-y-3 p-3 border border-border rounded-lg bg-[hsl(var(--color-muted-bg)/0.05)]">
-                  <div>
-                    <label className="block text-xs font-medium text-muted-foreground mb-1">University ID</label>
-                    <input type="text" value={editingUser.universityId || ""} onChange={(e) => setEditingUser({ ...editingUser, universityId: e.target.value })} className="w-full rounded-md border border-border bg-card px-3 py-1.5 text-xs font-mono text-foreground" />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-xs font-medium text-muted-foreground mb-1">Year</label>
-                      <select value={editingUser.academicYear} onChange={(e) => setEditingUser({ ...editingUser, academicYear: Number(e.target.value) })} className="w-full rounded-md border border-border bg-card px-2 py-1 text-foreground text-xs">
-                        <option value={4}>Year 4</option>
-                        <option value={5}>Year 5</option>
-                      </select>
-                    </div>
+                  <div className="grid grid-cols-1 gap-2">
                     <div>
                       <label className="block text-xs font-medium text-muted-foreground mb-1">Group</label>
                       <input type="text" value={editingUser.cohortGroup || ""} onChange={(e) => setEditingUser({ ...editingUser, cohortGroup: e.target.value })} className="w-full rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground" />
