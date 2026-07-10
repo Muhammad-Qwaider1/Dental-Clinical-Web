@@ -12,6 +12,7 @@ import UserManagement  from "./pages/admin/UserManagement";
 import AcademicConfig  from "./pages/admin/AcademicConfig";
 import ClinicManagement from "./pages/admin/ClinicManagement";
 import SystemSettings  from "./pages/admin/SystemSettings";
+import AdminAnalytics from "./pages/admin/AdminAnalytics";
 
 // Coordinator
 import CoordinatorDashboard from "./pages/coordinator/CoordinatorDashboard";
@@ -40,6 +41,7 @@ export const routers = [
       { path: "users",    element: <UserManagement /> },
       { path: "academic", element: <AcademicConfig /> },
       { path: "clinics",  element: <ClinicManagement /> },
+      { path: "analytics", element: <AdminAnalytics /> },
       { path: "settings", element: <SystemSettings /> },
     ],
   },

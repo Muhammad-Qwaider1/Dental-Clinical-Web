@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 
+
 interface NavItem {
   label: string;
   path: string;
@@ -25,7 +26,9 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
     { label: "Users & Roles",     path: "/admin/users",     icon: Users },
     { label: "Academic Config",   path: "/admin/academic",  icon: BookOpen },
     { label: "Clinic Management", path: "/admin/clinics",   icon: Building2 },
+    { label: "Analytics",         path: "/admin/analytics", icon: BarChart3 },
     { label: "System Settings",   path: "/admin/settings",  icon: Settings },
+
   ],
   patient_coordinator: [
     { label: "Dashboard",      path: "/coordinator",            icon: LayoutDashboard },
@@ -124,7 +127,7 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
           onClick={handleLogout}
           className={cn(
             "flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground",
-            "hover:bg-[hsl(0_72%_51%/0.1)] hover:text-red-400 transition-colors w-full",
+            "hover:text-red-500 transition-colors w-full",
             collapsed && "justify-center",
           )}
         >
