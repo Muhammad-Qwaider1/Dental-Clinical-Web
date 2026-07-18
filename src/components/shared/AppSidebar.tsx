@@ -32,8 +32,9 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
   ],
   patient_coordinator: [
     { label: "Dashboard",      path: "/coordinator",            icon: LayoutDashboard },
-    { label: "Patient Intake", path: "/coordinator/patients",   icon: ClipboardList },
+    { label: "Patients",       path: "/coordinator/patients",   icon: ClipboardList },
     { label: "Case Routing",   path: "/coordinator/routing",    icon: Route },
+    { label: "Case Transfers", path: "/coordinator/transfers",  icon: Route },
     { label: "Flow Analytics", path: "/coordinator/analytics",  icon: Activity },
   ],
 };
