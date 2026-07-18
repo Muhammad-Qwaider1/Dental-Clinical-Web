@@ -48,7 +48,6 @@ export type ProcedureType =
   | "Periodontics"
   | "Diagnosis";
 
-// واجهة تفصيلية لمعايير التقييم (Rubric) للحالات التي تم فحصها
 export interface EvaluationRubric {
   preparationQuality: number; // 1 to 5 stars
   infectionControl: number;   // 1 to 5 stars
@@ -74,25 +73,32 @@ export interface ClinicalCase {
   xrayUploaded?: boolean;
   photosUploaded?: boolean;
   
-  // الإضافات الخاصة بالتقييم المتقدم والملاحظات التاريخية
-  evaluation?: EvaluationRubric; // تفاصيل درجات التقييم بالنجوم
+  evaluation?: EvaluationRubric; 
   commentHistory?: {
     text: string;
     timestamp: string;
   }[];
 }
 
-// ── Patients ───────────────────────────────────────────────────────────────────
+// ── Patients (تم التعديل والتطابق مع الداتابيز المرفقة) ───────────────────────────
 
 export type TriageLevel = "routine" | "urgent" | "emergency";
 export type PatientStatus = "unassigned" | "assigned" | "in_treatment" | "completed" | "follow_up";
 
 export interface Patient {
-  id: string;
-  name: string;
+  id: string; // تسلسلي SERIAL PRIMARY KEY بالداتابيز
+  full_name: string; // تم التعديل من name لـ full_name ليتطابق مع VARCHAR NOT NULL
+  phone: string; // VARCHAR NOT NULL
+  is_walkin: boolean; // BOOLEAN NOT NULL DEFAULT false (قادم من عيادة أو موبايل)
+  medical_history?: string; // TEXT
+  allergies?: string; // TEXT
+  current_medications?: string; // TEXT
+  created_at: string; // TIMESTAMP NOT NULL DEFAULT now()
+  userId?: number; // INTEGER UNIQUE مرتبط بحساب المستخدم للموبايل
+  
+  // حقول إضافية يحتاجها الفرونت إند لإدارة وتوزيع الحالات بالكلية
   age: number;
   gender: "male" | "female";
-  phone: string;
   email?: string;
   chiefComplaint: string;
   triageLevel: TriageLevel;
@@ -101,9 +107,7 @@ export interface Patient {
   assignedStudentName?: string;
   assignedClinic?: string;
   assignedSubject?: string;
-  registeredAt: string;
   lastVisit?: string;
-  medicalHistory?: string;
 }
 
 // ── Students ───────────────────────────────────────────────────────────────────
@@ -122,8 +126,8 @@ export interface Student {
   competencyLevel: CompetencyLevel;
   subjects: StudentSubject[];
   lastActivity: string;
-  complianceScore?: number; // درجة الالتزام والتعقيم وموافقة سير العمل
-  qualityIssues?: string[]; // رايات الجودة / العقوبات والملاحظات السلبية
+  complianceScore?: number; 
+  qualityIssues?: string[]; 
 }
 
 export interface StudentSubject {
@@ -210,7 +214,7 @@ export interface ClinicSession {
   studentName: string;
   patientName: string;
   procedure: string;
-  qualityFlags?: string[]; // مثل "Late Start" أو "Documentation Pending" للعيادات الحية
+  qualityFlags?: string[]; 
   xrayUploaded?: boolean;
   photosUploaded?: boolean;
   notes?: string;

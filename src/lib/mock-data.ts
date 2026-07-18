@@ -105,11 +105,98 @@ export const MOCK_CASES: ClinicalCase[] = [
 
 // ── Patients ───────────────────────────────────────────────────────────────────
 export const MOCK_PATIENTS: Patient[] = [
-  { id: "p-001", name: "Fatima Khalil", email: "fatima.k@gmail.com", phone: "+963933111222", status: "in_treatment", triageLevel: "routine", assignedStudentId: "s-001", createdAt: "2026-05-10" },
-  { id: "p-002", name: "Omar Hassan", email: "omar.h@gmail.com", phone: "+963944222333", status: "in_treatment", triageLevel: "routine", assignedStudentId: "s-002", createdAt: "2026-05-12" },
-  { id: "p-003", name: "Lina Ahmed", email: "lina.a@gmail.com", phone: "+963955333444", status: "completed", triageLevel: "routine", assignedStudentId: "s-003", createdAt: "2026-05-01" },
-  { id: "p-004", name: "Ali Qasim", email: "ali.q@gmail.com", phone: "+963966444555", status: "unassigned", triageLevel: "emergency", createdAt: "2026-06-19" },
-  { id: "p-005", name: "Noura Al-Shammari", email: "noura.s@gmail.com", phone: "+963977555666", status: "unassigned", triageLevel: "urgent", createdAt: "2026-06-20" }
+  { 
+    id: "p-001", 
+    full_name: "Fatima Khalil", 
+    email: "fatima.k@gmail.com", 
+    phone: "+963933111222", 
+    is_walkin: false, // مسجلة عبر تطبيق الموبايل
+    medical_history: "Diabetes Type 2 controlled", 
+    allergies: "Penicillin", 
+    current_medications: "Metformin 500mg",
+    created_at: "2026-05-10T08:30:00Z", 
+    userId: 101,
+    age: 34,
+    gender: "female",
+    chiefComplaint: "Severe throbbing tooth pain in upper right side",
+    status: "in_treatment", 
+    triageLevel: "routine", 
+    assignedStudentId: "s-001",
+    assignedStudentName: "Rania Khalil",
+    assignedClinic: "Endodontics Clinic"
+  },
+  { 
+    id: "p-002", 
+    full_name: "Omar Hassan", 
+    email: "omar.h@gmail.com", 
+    phone: "+963944222333", 
+    is_walkin: false, // تطبيق موبايل
+    medical_history: "None", 
+    allergies: "None", 
+    current_medications: "None",
+    created_at: "2026-05-12T11:15:00Z",
+    userId: 102,
+    age: 42,
+    gender: "male",
+    chiefComplaint: "Broken molar cusp during eating",
+    status: "in_treatment", 
+    triageLevel: "routine", 
+    assignedStudentId: "s-002",
+    assignedStudentName: "Omar Saeed",
+    assignedClinic: "Restorative Clinic"
+  },
+  { 
+    id: "p-003", 
+    full_name: "Lina Ahmed", 
+    email: "lina.a@gmail.com", 
+    phone: "+963955333444", 
+    is_walkin: true, // مريض Walk-in سجل مباشرة بالكلية
+    medical_history: "Mild Asthma", 
+    allergies: "Sulfonamides", 
+    current_medications: "Ventolin inhaler PRN",
+    created_at: "2026-05-01T09:00:00Z",
+    age: 23,
+    gender: "female",
+    chiefComplaint: "Bleeding gums and routine cleaning request",
+    status: "completed", 
+    triageLevel: "routine", 
+    assignedStudentId: "s-003",
+    assignedStudentName: "Hana Karimi",
+    assignedClinic: "Periodontics Clinic"
+  },
+  { 
+    id: "p-004", 
+    full_name: "Ali Qasim", 
+    email: "ali.q@gmail.com", 
+    phone: "+963966444555", 
+    is_walkin: true, // مريض مباشر Walk-in بالطوارئ
+    medical_history: "Hypertension controlled", 
+    allergies: "None", 
+    current_medications: "Amlodipine 5mg",
+    created_at: "2026-06-19T14:20:00Z",
+    age: 55,
+    gender: "male",
+    chiefComplaint: "Acute swelling in the lower left jaw with fever",
+    status: "unassigned", 
+    triageLevel: "emergency"
+  },
+  { 
+    id: "p-005", 
+    full_name: "Noura Al-Shammari", 
+    email: "noura.s@gmail.com", 
+    phone: "+963977555666", 
+    is_walkin: false, // تطبيق موبايل
+    medical_history: "None", 
+    allergies: "Aspirin", 
+    current_medications: "None",
+    created_at: "2026-06-20T10:05:00Z",
+    userId: 105,
+    age: 29,
+    gender: "female",
+    chiefComplaint: "Wisdom tooth discomfort and pressure",
+    status: "unassigned", 
+    triageLevel: "urgent"
+  }
 ];
 
 // ── Students ───────────────────────────────────────────────────────
