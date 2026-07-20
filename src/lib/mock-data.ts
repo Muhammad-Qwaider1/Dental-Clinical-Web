@@ -110,7 +110,7 @@ export const MOCK_PATIENTS: Patient[] = [
     full_name: "Fatima Khalil", 
     email: "fatima.k@gmail.com", 
     phone: "+963933111222", 
-    is_walkin: false, // مسجلة عبر تطبيق الموبايل
+    is_walkin: false, 
     medical_history: "Diabetes Type 2 controlled", 
     allergies: "Penicillin", 
     current_medications: "Metformin 500mg",
@@ -130,7 +130,7 @@ export const MOCK_PATIENTS: Patient[] = [
     full_name: "Omar Hassan", 
     email: "omar.h@gmail.com", 
     phone: "+963944222333", 
-    is_walkin: false, // تطبيق موبايل
+    is_walkin: false, 
     medical_history: "None", 
     allergies: "None", 
     current_medications: "None",
@@ -150,7 +150,7 @@ export const MOCK_PATIENTS: Patient[] = [
     full_name: "Lina Ahmed", 
     email: "lina.a@gmail.com", 
     phone: "+963955333444", 
-    is_walkin: true, // مريض Walk-in سجل مباشرة بالكلية
+    is_walkin: true, 
     medical_history: "Mild Asthma", 
     allergies: "Sulfonamides", 
     current_medications: "Ventolin inhaler PRN",
@@ -169,7 +169,7 @@ export const MOCK_PATIENTS: Patient[] = [
     full_name: "Ali Qasim", 
     email: "ali.q@gmail.com", 
     phone: "+963966444555", 
-    is_walkin: true, // مريض مباشر Walk-in بالطوارئ
+    is_walkin: true, 
     medical_history: "Hypertension controlled", 
     allergies: "None", 
     current_medications: "Amlodipine 5mg",
@@ -185,7 +185,7 @@ export const MOCK_PATIENTS: Patient[] = [
     full_name: "Noura Al-Shammari", 
     email: "noura.s@gmail.com", 
     phone: "+963977555666", 
-    is_walkin: false, // تطبيق موبايل
+    is_walkin: false, 
     medical_history: "None", 
     allergies: "Aspirin", 
     current_medications: "None",
@@ -196,6 +196,66 @@ export const MOCK_PATIENTS: Patient[] = [
     chiefComplaint: "Wisdom tooth discomfort and pressure",
     status: "unassigned", 
     triageLevel: "urgent"
+  },
+  // ── Idle / Delayed Patients (حالات معلقة ومؤخرة تجريبية) ──
+  {
+    id: "p-006",
+    full_name: "Samer Al-Khatib",
+    email: "samer.k@gmail.com",
+    phone: "+963988666777",
+    is_walkin: false,
+    medical_history: "None",
+    allergies: "None",
+    current_medications: "None",
+    created_at: "2026-07-15T09:00:00Z",
+    userId: 106,
+    age: 38,
+    gender: "male",
+    chiefComplaint: "Deep caries in lower molar requiring root canal treatment",
+    status: "assigned",
+    triageLevel: "routine",
+    assignedStudentId: "s-004",
+    assignedStudentName: "Khalid Mansoor",
+    assignedClinic: "Endodontics Clinic"
+  },
+  {
+    id: "p-007",
+    full_name: "Maya Suleiman",
+    email: "maya.s@gmail.com",
+    phone: "+963999777888",
+    is_walkin: true,
+    medical_history: "Controlled hypothyroidism",
+    allergies: "Latex",
+    current_medications: "Levothyroxine 50mcg",
+    created_at: "2026-07-16T11:30:00Z",
+    age: 27,
+    gender: "female",
+    chiefComplaint: "Esthetic composite restoration on upper central incisor",
+    status: "assigned",
+    triageLevel: "routine",
+    assignedStudentId: "s-005",
+    assignedStudentName: "Nour Eldin",
+    assignedClinic: "Restorative Clinic"
+  },
+  {
+    id: "p-008",
+    full_name: "Tariq Ziyad",
+    email: "tariq.z@gmail.com",
+    phone: "+963911888999",
+    is_walkin: false,
+    medical_history: "None",
+    allergies: "None",
+    current_medications: "None",
+    created_at: "2026-07-17T14:10:00Z",
+    userId: 108,
+    age: 45,
+    gender: "male",
+    chiefComplaint: "Partial denture evaluation and impressions",
+    status: "assigned",
+    triageLevel: "routine",
+    assignedStudentId: "s-002",
+    assignedStudentName: "Omar Saeed",
+    assignedClinic: "Prosthodontics Clinic"
   }
 ];
 

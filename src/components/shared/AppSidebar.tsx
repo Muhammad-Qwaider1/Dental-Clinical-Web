@@ -35,7 +35,9 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
     { label: "Patients",       path: "/coordinator/patients",   icon: ClipboardList },
     { label: "Case Routing",   path: "/coordinator/routing",    icon: Route },
     { label: "Case Transfers", path: "/coordinator/transfers",  icon: Route },
+    { label: "Idle Cases",     path: "/coordinator/idle-cases",  icon: Clock },
     { label: "Flow Analytics", path: "/coordinator/analytics",  icon: Activity },
+
   ],
 };
 

@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { AppHeader } from "@/components/shared/AppHeader";
-import { ArrowRight, Check, X, FileText, Calendar, User, ArrowLeftRight, AlertCircle } from "lucide-react";
+import { ArrowRight, Check, X, FileText, Calendar, User, ArrowLeftRight, AlertCircle, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-
 
 interface TransferRequest {
   id: string;
@@ -17,6 +16,25 @@ interface TransferRequest {
   date: string;
   priority: "routine" | "urgent";
 }
+
+interface StudentOption {
+  id: string;
+  name: string;
+  completedCases: number;
+  requiredCases: number;
+  year: string;
+}
+
+const MOCK_STUDENTS_FOR_TRANSFER: Record<string, StudentOption[]> = {
+  "Endodontics Clinic": [
+    { id: "st-101", name: "Samer Al-Ahmad", completedCases: 2, requiredCases: 5, year: "5th Year" },
+    { id: "st-102", name: "Nour Homsi", completedCases: 4, requiredCases: 5, year: "5th Year" },
+  ],
+  "Fixed Prosthodontics": [
+    { id: "st-201", name: "Kareem Tello", completedCases: 1, requiredCases: 4, year: "4th Year" },
+    { id: "st-202", name: "Maya Kassem", completedCases: 3, requiredCases: 4, year: "4th Year" },
+  ]
+};
 
 const MOCK_TRANSFERS: TransferRequest[] = [
   {
@@ -50,19 +68,53 @@ const MOCK_TRANSFERS: TransferRequest[] = [
 export default function CaseTransfers() {
   const [requests, setRequests] = useState<TransferRequest[]>(MOCK_TRANSFERS);
   const [selectedRequest, setSelectedRequest] = useState<TransferRequest | null>(null);
+  
+  // حالات الـ Modal المضافة للقبول والتحويل
+  const [isApproveModalOpen, setIsApproveModalOpen] = useState(false);
+  const [selectedStudentId, setSelectedStudentId] = useState<string>("");
+  const [successToast, setSuccessToast] = useState<string | null>(null);
 
-  const handleAction = (id: string, action: "approve" | "reject") => {
+  const handleReject = (id: string) => {
     setRequests(prev => prev.filter(req => req.id !== id));
     if (selectedRequest?.id === id) setSelectedRequest(null);
-    
   };
 
+  const handleOpenApproveModal = () => {
+    setSelectedStudentId("");
+    setIsApproveModalOpen(true);
+  };
+
+  const handleConfirmTransfer = () => {
+    if (!selectedRequest || !selectedStudentId) return;
+
+    // إزالة الطلب وإعادة الضبط
+    setRequests(prev => prev.filter(req => req.id !== selectedRequest.id));
+    
+    // إشعار نجاح العملية
+    setSuccessToast(`تم تحويل المريض ${selectedRequest.patientName} بنجاح إلى العيادة الجديدة`);
+    setTimeout(() => setSuccessToast(null), 4000);
+
+    setIsApproveModalOpen(false);
+    setSelectedRequest(null);
+  };
+
+  const candidateStudents = selectedRequest ? (MOCK_STUDENTS_FOR_TRANSFER[selectedRequest.toClinic] || []) : [];
+
   return (
-    <div className="flex flex-col h-full min-h-screen">
+    <div className="flex flex-col h-full min-h-screen relative">
       <AppHeader title="Case Transfer Requests" subtitle="Review and manage patient referrals and transfers between clinics" />
       
+      {/* Toast Notification */}
+      {successToast && (
+        <div className="absolute top-20 right-6 z-50 flex items-center gap-2 bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 px-4 py-3 rounded-xl text-xs font-semibold shadow-lg backdrop-blur-md animate-fade-in-up">
+          <CheckCircle2 size={16} />
+          {successToast}
+        </div>
+      )}
+
       <div className="flex flex-1 overflow-hidden p-6 gap-6 animate-fade-in-up">
         
+        {/* القائمة اليسرى للطلبات */}
         <div className="flex-1 space-y-4 overflow-y-auto max-w-xl">
           <div className="flex items-center justify-between border-b border-[hsl(var(--color-border)/0.5)] pb-2">
             <h2 className="text-sm font-bold text-[#6BA3BE] uppercase tracking-wider">Pending Requests ({requests.length})</h2>
@@ -116,6 +168,7 @@ export default function CaseTransfers() {
           )}
         </div>
 
+        {/* الجزء الأيمن لتفاصيل الطلب */}
         <div className="w-[500px] flex-shrink-0 border border-[hsl(var(--color-border))] rounded-xl bg-card p-6 overflow-y-auto">
           {!selectedRequest ? (
             <div className="flex flex-col h-full items-center justify-center text-center text-muted-foreground py-20">
@@ -162,13 +215,13 @@ export default function CaseTransfers() {
 
               <div className="flex items-center gap-3 border-t border-[hsl(var(--color-border)/0.5)] pt-4 mt-4">
                 <button
-                  onClick={() => handleAction(selectedRequest.id, "reject")}
+                  onClick={() => handleReject(selectedRequest.id)}
                   className="flex items-center justify-center gap-1.5 flex-1 rounded-lg border border-red-500/30 text-red-400 hover:bg-red-500/10 text-xs font-semibold py-2 transition-colors"
                 >
                   <X size={14} /> Reject Request
                 </button>
                 <button
-                  onClick={() => handleAction(selectedRequest.id, "approve")}
+                  onClick={handleOpenApproveModal}
                   className="flex items-center justify-center gap-1.5 flex-1 rounded-lg bg-primary text-[#031716] hover:bg-[#6BA3BE] text-xs font-semibold py-2 transition-all shadow-lg shadow-primary/5"
                 >
                   <Check size={14} /> Approve & Transfer
@@ -179,6 +232,90 @@ export default function CaseTransfers() {
         </div>
 
       </div>
+
+      {/* Approve & Assign Student Modal */}
+      {isApproveModalOpen && selectedRequest && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-card border border-[hsl(var(--color-border))] w-full max-w-lg rounded-xl p-6 space-y-5 shadow-2xl animate-fade-in">
+            <div className="flex items-center justify-between border-b border-[hsl(var(--color-border))] pb-3">
+              <div>
+                <h3 className="font-bold text-base text-foreground">Approve Case Transfer</h3>
+                <p className="text-xs text-muted-foreground">Assign patient to a student in the target clinic</p>
+              </div>
+              <button onClick={() => setIsApproveModalOpen(false)} className="text-muted-foreground hover:text-foreground">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="bg-[hsl(var(--color-raised)/0.3)] p-3 rounded-lg border border-[hsl(var(--color-border)/0.5)] text-xs space-y-1">
+              <p><span className="text-muted-foreground">Patient:</span> <strong className="text-foreground">{selectedRequest.patientName}</strong> ({selectedRequest.patientId})</p>
+              <p><span className="text-muted-foreground">Destination Clinic:</span> <strong className="text-primary">{selectedRequest.toClinic}</strong></p>
+              <p><span className="text-muted-foreground">Required Subject:</span> <strong className="text-[#6BA3BE]">{selectedRequest.toSubject}</strong></p>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-foreground flex items-center gap-1">
+                <User size={13} className="text-primary" /> Assign Student in Target Clinic
+              </label>
+              <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                {candidateStudents.length === 0 ? (
+                  <p className="text-xs text-amber-400 bg-amber-500/10 p-3 rounded-lg border border-amber-500/20">
+                    No active students found for this clinic.
+                  </p>
+                ) : (
+                  candidateStudents.map(student => {
+                    const isSelected = selectedStudentId === student.id;
+                    return (
+                      <div
+                        key={student.id}
+                        onClick={() => setSelectedStudentId(student.id)}
+                        className={cn(
+                          "flex items-center justify-between p-3 rounded-lg border text-xs cursor-pointer transition-all",
+                          isSelected
+                            ? "border-primary bg-primary/10 text-foreground font-semibold"
+                            : "border-[hsl(var(--color-border))] bg-card hover:border-primary/40 text-muted-foreground"
+                        )}
+                      >
+                        <div>
+                          <p className="text-foreground font-medium">{student.name}</p>
+                          <p className="text-[10px] text-muted-foreground">{student.year}</p>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-[11px] font-mono font-bold text-primary">
+                            {student.completedCases} / {student.requiredCases} Cases
+                          </span>
+                          <p className="text-[9px] text-muted-foreground">Requirement Progress</p>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 border-t border-[hsl(var(--color-border))] pt-4">
+              <button
+                onClick={() => setIsApproveModalOpen(false)}
+                className="px-4 py-2 rounded-lg border border-[hsl(var(--color-border))] text-xs font-semibold hover:bg-muted text-muted-foreground transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                disabled={!selectedStudentId}
+                onClick={handleConfirmTransfer}
+                className={cn(
+                  "px-4 py-2 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5",
+                  selectedStudentId
+                    ? "bg-primary text-[#031716] hover:bg-[#6BA3BE] shadow-md"
+                    : "bg-muted text-muted-foreground cursor-not-allowed opacity-50"
+                )}
+              >
+                <Check size={14} /> Confirm Transfer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

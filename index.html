@@ -16,6 +16,18 @@
     content="Go from your creative idea to launch your Apps in minutes by Chat and Enter." />
   <meta property="og:image"
     content="https://jtrrmltzqcfjkvribmwe.supabase.co/storage/v1/object/public/enter/enter-og-image-square-1.jpeg" />
+
+  <script>
+    (function () {
+      const savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "dark" || !savedTheme) {
+        document.documentElement.classList.add("dark");
+      } else {
+        document.documentElement.classList.remove("dark");
+      }
+    })();
+  </script>
+
 </head>
 
 <body>
