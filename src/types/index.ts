@@ -77,6 +77,8 @@ export interface Patient {
   medical_history?: string;
   allergies?: string;
   current_medications?: string;
+  symptoms?: string;
+  dateOfBirth?: string;
   created_at: string;
   userId?: number;
   
@@ -91,6 +93,31 @@ export interface Patient {
   assignedClinic?: string;
   assignedSubject?: string;
   lastVisit?: string;
+}
+
+// ── Supervisor Schedules ───────────────────────────────────────────────
+
+export type DayOfWeek = 
+  | "sunday" 
+  | "monday" 
+  | "tuesday" 
+  | "wednesday" 
+  | "thursday" 
+  | "friday" 
+  | "saturday";
+
+export interface SupervisorScheduleItem {
+  day_of_week: DayOfWeek;
+  start_time: string;
+  end_time: string;
+}
+
+export interface CreateSupervisorPayload {
+  full_name: string;
+  father_name: string;
+  email: string;
+  phone: string;
+  schedules?: SupervisorScheduleItem[];
 }
 
 // ── itialExa ───────────────────────────────────────────────────────────────────
@@ -183,6 +210,8 @@ export interface CreateSubjectDto {
   shortName?: string;
   is_active?: boolean;
   clinic_id?: number;
+  requiresDentalChart?: boolean;
+  section_supervisors?: SectionSupervisorPayload[];
 }
 
 // Subject Procedure
@@ -212,9 +241,10 @@ export interface Chair {
 }
 
 export interface Clinic {
-  id: number | string;
+  id: number;
   name: string;
   description?: string;
+  sections?: ClinicSection[];
 }
 
 export interface SystemLog {
@@ -308,6 +338,7 @@ export interface ClinicSession {
 export interface ClinicPayload {
   name: string;
   description?: string;
+  sections?: { name: string }[];
 }
 
 // ── Analytics Admin ──────────────────────────────────────────────────────────
@@ -359,4 +390,14 @@ export interface RegisterWalkInPayload {
   };
   symptoms?: string;
   chiefComplaint?: string;
+}
+
+export interface ClinicSection {
+  id?: number;
+  name: string;
+}
+
+export interface SectionSupervisorPayload {
+  section_id: number;
+  supervisor_id: number;
 }

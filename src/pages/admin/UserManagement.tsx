@@ -61,6 +61,11 @@ export default function UserManagement() {
     academicYear: 4,
     cohortGroup: "Group A",
     phone: "",
+    schedules: [] as {
+      day_of_week: string;
+      start_time: string;
+      end_time: string;
+    }[],
   });
 
   const loadData = async () => {
@@ -149,7 +154,37 @@ export default function UserManagement() {
       academicYear: 4,
       cohortGroup: "Group A",
       phone: "",
+      schedules: [],
     });
+
+  const handleAddScheduleRow = () => {
+    setNewUser((prev) => ({
+      ...prev,
+      schedules: [
+        ...prev.schedules,
+        { day_of_week: "sunday", start_time: "08:00", end_time: "14:00" },
+      ],
+    }));
+  };
+
+  const handleRemoveScheduleRow = (index: number) => {
+    setNewUser((prev) => ({
+      ...prev,
+      schedules: prev.schedules.filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleScheduleChange = (
+    index: number,
+    field: "day_of_week" | "start_time" | "end_time",
+    value: string,
+  ) => {
+    setNewUser((prev) => {
+      const updated = [...prev.schedules];
+      updated[index] = { ...updated[index], [field]: value };
+      return { ...prev, schedules: updated };
+    });
+  };
 
   const handleCloseModal = () => {
     setShowAddModal(false);
@@ -197,6 +232,7 @@ export default function UserManagement() {
           father_name: newUser.father_name,
           email: newUser.email,
           phone: newUser.phone,
+          schedules: newUser.schedules, // مررنا المواعيد هنا
         });
         await loadData();
         setShowAddModal(false);
@@ -1034,25 +1070,95 @@ export default function UserManagement() {
                     />
                   </div>
 
-                  {/* {newUser.role === "supervisor" && (
-                    <div>
-                      <label className="block text-xs font-medium text-muted-foreground mb-1.5">
-                        Department / Medical Division
-                      </label>
-                      <input
-                        type="text"
-                        value={newUser.department}
-                        onChange={(e) =>
-                          setNewUser({
-                            ...newUser,
-                            department: e.target.value,
-                          })
-                        }
-                        className="w-full rounded-lg border border-[hsl(var(--color-border))] bg-[hsl(var(--color-raised))] px-4 py-2.5 text-sm focus:outline-none focus:border-primary text-foreground"
-                        placeholder="e.g., Oral Surgery"
-                      />
+                  {newUser.role === "supervisor" && (
+                    <div className="space-y-3 pt-2 border-t border-border">
+                      <div className="flex items-center justify-between">
+                        <label className="block text-xs font-semibold text-primary uppercase">
+                          Working Schedules
+                        </label>
+                        <button
+                          type="button"
+                          onClick={handleAddScheduleRow}
+                          className="flex items-center gap-1 text-[11px] bg-primary/10 text-primary px-2 py-1 rounded hover:bg-primary/20 transition-colors"
+                        >
+                          <Plus size={12} /> Add a day
+                        </button>
+                      </div>
+
+                      {newUser.schedules.length === 0 ? (
+                        <p className="text-[11px] text-muted-foreground italic">
+                          No working days have been added yet. Click "Add Day"
+                          to specify the times.
+                        </p>
+                      ) : (
+                        <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                          {newUser.schedules.map((sched, idx) => (
+                            <div
+                              key={idx}
+                              className="flex items-center gap-2 bg-[hsl(var(--color-muted-bg)/0.2)] p-2 rounded-lg border border-border"
+                            >
+                              <select
+                                value={sched.day_of_week}
+                                onChange={(e) =>
+                                  handleScheduleChange(
+                                    idx,
+                                    "day_of_week",
+                                    e.target.value,
+                                  )
+                                }
+                                className="flex-1 rounded border border-border bg-background px-2 py-1 text-xs text-foreground"
+                              >
+                                <option value="sunday"> Sunday </option>
+                                <option value="monday"> Monday </option>
+                                <option value="tuesday"> Tuesday </option>
+                                <option value="wednesday"> Wednesday </option>
+                                <option value="thursday"> Thursday </option>
+                              </select>
+
+                              <input
+                                type="time"
+                                value={sched.start_time}
+                                onChange={(e) =>
+                                  handleScheduleChange(
+                                    idx,
+                                    "start_time",
+                                    e.target.value,
+                                  )
+                                }
+                                className="rounded border border-border bg-background px-2 py-1 text-xs text-foreground font-mono"
+                              />
+
+                              <span className="text-xs text-muted-foreground">
+                                to
+                              </span>
+
+                              <input
+                                type="time"
+                                value={sched.end_time}
+                                onChange={(e) =>
+                                  handleScheduleChange(
+                                    idx,
+                                    "end_time",
+                                    e.target.value,
+                                  )
+                                }
+                                className="rounded border border-border bg-background px-2 py-1 text-xs text-foreground font-mono"
+                              />
+
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveScheduleRow(idx)}
+                                className="text-red-400 hover:text-red-300 p-1"
+                                title="Delete this day"
+                              >
+                                <X size={14} />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                  )} */}
+                  )}
                 </>
               )}
             </div>

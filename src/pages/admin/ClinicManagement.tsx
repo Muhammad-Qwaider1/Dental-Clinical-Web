@@ -7,7 +7,15 @@ import {
   deleteClinic,
 } from "@/services/api";
 import type { Clinic } from "@/types";
-import { Plus, Building2, X, Pencil, Trash2, FileText } from "lucide-react";
+import {
+  Plus,
+  Building2,
+  X,
+  Pencil,
+  Trash2,
+  FileText,
+  Layers,
+} from "lucide-react";
 import { toast } from "@/components/ui/sonner";
 
 export default function ClinicManagement() {
@@ -17,16 +25,22 @@ export default function ClinicManagement() {
   const [editingClinic, setEditingClinic] = useState<Clinic | null>(null);
   const [deletingClinic, setDeletingClinic] = useState<Clinic | null>(null);
 
-  // Formmmm
-  const [form, setForm] = useState({
+  // Form State including sections by name only
+  const [form, setForm] = useState<{
+    name: string;
+    description: string;
+    sections: string[];
+  }>({
     name: "",
     description: "",
+    sections: [""],
   });
 
   const resetForm = () => {
     setForm({
       name: "",
       description: "",
+      sections: [""],
     });
   };
 
@@ -56,9 +70,29 @@ export default function ClinicManagement() {
     setForm({
       name: c.name,
       description: c.description || "",
+      sections: c.sections?.map((s) => s.name) || [""],
     });
     setEditingClinic(c);
     setShowAddModal(true);
+  };
+
+  const handleAddSectionField = () => {
+    setForm((prev) => ({ ...prev, sections: [...prev.sections, ""] }));
+  };
+
+  const handleRemoveSectionField = (index: number) => {
+    setForm((prev) => ({
+      ...prev,
+      sections: prev.sections.filter((_, idx) => idx !== index),
+    }));
+  };
+
+  const handleSectionNameChange = (index: number, value: string) => {
+    setForm((prev) => {
+      const updated = [...prev.sections];
+      updated[index] = value;
+      return { ...prev, sections: updated };
+    });
   };
 
   const handleSaveClinic = async () => {
@@ -66,9 +100,15 @@ export default function ClinicManagement() {
 
     try {
       setLoading(true);
+
+      const validSections = form.sections
+        .filter((s) => s.trim() !== "")
+        .map((s) => ({ name: s.trim() }));
+
       const payload = {
         name: form.name.trim(),
         description: form.description.trim(),
+        sections: validSections,
       };
 
       if (editingClinic) {
@@ -111,7 +151,7 @@ export default function ClinicManagement() {
     <div className="flex flex-col">
       <AppHeader
         title="Clinic Management"
-        subtitle="Manage Clinics"
+        subtitle="Manage Clinics and Sections"
         actions={
           <button
             onClick={openAdd}
@@ -159,13 +199,33 @@ export default function ClinicManagement() {
                   <h3 className="font-semibold text-foreground text-base mb-1">
                     {c.name}
                   </h3>
-                  <p className="text-xs text-muted-foreground flex items-center gap-1.5 line-clamp-2 min-h-[32px]">
+                  <p className="text-xs text-muted-foreground flex items-center gap-1.5 line-clamp-2 min-h-[24px]">
                     <FileText
                       size={12}
                       className="shrink-0 text-muted-foreground/70"
                     />
                     {c.description || "No description provided"}
                   </p>
+
+                  {/* Render sections list */}
+                  {c.sections && c.sections.length > 0 && (
+                    <div className="mt-3 pt-3 border-t border-[hsl(var(--color-border)/0.5)]">
+                      <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 flex items-center gap-1">
+                        <Layers size={11} className="text-primary" /> Sections (
+                        {c.sections.length})
+                      </p>
+                      <div className="flex flex-wrap gap-1">
+                        {c.sections.map((sec) => (
+                          <span
+                            key={sec.id || sec.name}
+                            className="text-[10px] bg-[hsl(var(--color-raised))] px-2 py-0.5 rounded border border-[hsl(var(--color-border)/0.5)] text-foreground"
+                          >
+                            {sec.name}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-1.5 border-t border-[hsl(var(--color-border))] pt-3 mt-4">
@@ -191,7 +251,7 @@ export default function ClinicManagement() {
       {/* Modal: Add/Edit Clinic */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm px-4 animate-fade-in">
-          <div className="w-full max-w-md rounded-xl border border-[hsl(var(--color-border))] bg-card shadow-panel overflow-hidden flex flex-col animate-scale-in">
+          <div className="w-full max-w-md rounded-xl border border-[hsl(var(--color-border))] bg-card shadow-panel overflow-hidden flex flex-col animate-scale-in max-h-[90vh]">
             <div className="flex items-center justify-between p-5 border-b border-[hsl(var(--color-border))]">
               <h3 className="font-bold text-base text-foreground">
                 {editingClinic ? "Edit Clinic" : "Add New Clinic"}
@@ -207,7 +267,7 @@ export default function ClinicManagement() {
               </button>
             </div>
 
-            <div className="p-5 space-y-4">
+            <div className="p-5 space-y-4 overflow-y-auto">
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1.5">
                   Clinic Name
@@ -217,7 +277,7 @@ export default function ClinicManagement() {
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   className="w-full rounded-lg border border-[hsl(var(--color-border))] bg-[hsl(var(--color-raised))] px-4 py-2.5 text-sm focus:outline-none focus:border-primary text-foreground"
-                  placeholder="e.g., Conservative Dentistry"
+                  placeholder="e.g., Conservative Dentistry Clinic"
                 />
               </div>
 
@@ -230,10 +290,51 @@ export default function ClinicManagement() {
                   onChange={(e) =>
                     setForm({ ...form, description: e.target.value })
                   }
-                  rows={3}
+                  rows={2}
                   className="w-full rounded-lg border border-[hsl(var(--color-border))] bg-[hsl(var(--color-raised))] px-4 py-2.5 text-sm focus:outline-none focus:border-primary text-foreground resize-none"
                   placeholder="e.g., Main teaching clinic"
                 />
+              </div>
+
+              {/* Sections Field (Name Only) */}
+              <div className="pt-2 border-t border-[hsl(var(--color-border))] space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-semibold text-foreground">
+                    Clinic Sections (Name Only)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleAddSectionField}
+                    className="text-xs text-primary hover:underline font-bold flex items-center gap-1"
+                  >
+                    <Plus size={12} /> Add Section
+                  </button>
+                </div>
+
+                <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                  {form.sections.map((secName, idx) => (
+                    <div key={idx} className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={secName}
+                        onChange={(e) =>
+                          handleSectionNameChange(idx, e.target.value)
+                        }
+                        placeholder={`e.g., Section ${String.fromCharCode(65 + idx)}`}
+                        className="flex-1 rounded-lg border border-[hsl(var(--color-border))] bg-[hsl(var(--color-raised))] px-3 py-2 text-xs focus:outline-none focus:border-primary text-foreground"
+                      />
+                      {form.sections.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveSectionField(idx)}
+                          className="p-1.5 text-muted-foreground hover:text-red-400 hover:bg-red-500/10 rounded transition-colors"
+                        >
+                          <X size={14} />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
 

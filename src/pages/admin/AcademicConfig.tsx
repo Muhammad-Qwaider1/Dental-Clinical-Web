@@ -10,17 +10,18 @@ import {
   getSubjectProcedures,
   createSubjectProcedure,
   deleteSubjectProcedure,
+  getSupervisors,
 } from "@/services/api";
 import {
   Plus,
   Trash2,
   X,
   BookOpen,
-  Hash,
-  ChevronDown,
   Stethoscope,
   Building2,
   FileSpreadsheet,
+  UserCheck,
+  Layers,
 } from "lucide-react";
 
 interface StudyYear {
@@ -29,10 +30,24 @@ interface StudyYear {
   level: number;
 }
 
+interface Section {
+  id: number;
+  name: string;
+}
+
 interface Clinic {
   id: number;
   name: string;
   description?: string;
+  sections?: Section[];
+}
+
+interface SubjectSectionSupervisor {
+  id?: number;
+  section_id: number;
+  supervisor_id: number;
+  section?: { id: number; name: string };
+  supervisor?: { id: number; full_name: string };
 }
 
 interface Subject {
@@ -44,6 +59,10 @@ interface Subject {
   study_year_id?: number;
   studyYear?: StudyYear;
   clinic?: Clinic;
+  section_supervisors?: SubjectSectionSupervisor[];
+  subjectSections?: SubjectSectionSupervisor[];
+  subject_sections?: SubjectSectionSupervisor[];
+  sectionSupervisors?: SubjectSectionSupervisor[];
 }
 
 interface SubjectProcedure {
@@ -55,25 +74,44 @@ interface SubjectProcedure {
   is_active: boolean;
 }
 
+interface Supervisor {
+  id: number;
+  full_name: string;
+}
+
+interface SectionSupervisorSelection {
+  section_id: number;
+  supervisor_id: number;
+}
+
 export default function AcademicConfig() {
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [studyYears, setStudyYears] = useState<StudyYear[]>([]);
   const [clinics, setClinics] = useState<Clinic[]>([]);
+  const [supervisors, setSupervisors] = useState<Supervisor[]>([]);
   const [procedures, setProcedures] = useState<SubjectProcedure[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
 
   const [selectedYearId, setSelectedYearId] = useState<number | null>(null);
 
-  // States
+  // Dynamic Multi-Section and Supervisor Form State
   const [showAddSub, setShowAddSub] = useState(false);
   const [deletingSub, setDeletingSub] = useState<Subject | null>(null);
-  const [subForm, setSubForm] = useState({
+  const [subForm, setSubForm] = useState<{
+    name: string;
+    shortName: string;
+    clinic_id: number;
+    study_year_id: number;
+    requiresDentalChart: boolean;
+    section_supervisors: SectionSupervisorSelection[];
+  }>({
     name: "",
     shortName: "",
     clinic_id: 0,
     study_year_id: 0,
     requiresDentalChart: true,
+    section_supervisors: [],
   });
 
   const [showAddProc, setShowAddProc] = useState(false);
@@ -90,15 +128,18 @@ export default function AcademicConfig() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [yearsData, clinicsData, procsData] = await Promise.all([
-        getStudyYears(),
-        getClinics(),
-        getSubjectProcedures(),
-      ]);
+      const [yearsData, clinicsData, procsData, supervisorsList] =
+        await Promise.all([
+          getStudyYears(),
+          getClinics(),
+          getSubjectProcedures(),
+          getSupervisors().catch(() => []),
+        ]);
 
       setStudyYears(yearsData);
       setClinics(clinicsData);
       setProcedures(procsData);
+      setSupervisors(supervisorsList);
 
       if (yearsData.length > 0 && !selectedYearId) {
         setSelectedYearId(yearsData[0].id);
@@ -121,17 +162,66 @@ export default function AcademicConfig() {
     loadData();
   }, []);
 
-  // ── (Subjects) ───────────────────────────
+  // ── (Subjects Handlers) ───────────────────────────
   function openAddSub() {
+    const firstClinic = clinics[0];
+
     setSubForm({
       name: "",
       shortName: "",
-      clinic_id: clinics[0]?.id || 0,
+      clinic_id: firstClinic?.id || 0,
       study_year_id: selectedYearId || studyYears[0]?.id || 0,
       requiresDentalChart: true,
+      section_supervisors: [],
     });
     setShowAddSub(true);
   }
+
+  const handleClinicChange = (clinicId: number) => {
+    setSubForm((prev) => ({
+      ...prev,
+      clinic_id: clinicId,
+      section_supervisors: [], // Reset section supervisors when changing clinic
+    }));
+  };
+
+  // Toggle selection of a section
+  const handleSectionToggle = (sectionId: number, checked: boolean) => {
+    setSubForm((prev) => {
+      if (checked) {
+        const defaultSupervisorId = 0;
+        return {
+          ...prev,
+          section_supervisors: [
+            ...prev.section_supervisors,
+            { section_id: sectionId, supervisor_id: defaultSupervisorId },
+          ],
+        };
+      } else {
+        return {
+          ...prev,
+          section_supervisors: prev.section_supervisors.filter(
+            (item) => item.section_id !== sectionId,
+          ),
+        };
+      }
+    });
+  };
+
+  // Assign supervisor to a specific section
+  const handleSupervisorChangeForSection = (
+    sectionId: number,
+    supervisorId: number,
+  ) => {
+    setSubForm((prev) => ({
+      ...prev,
+      section_supervisors: prev.section_supervisors.map((item) =>
+        item.section_id === sectionId
+          ? { ...item, supervisor_id: supervisorId }
+          : item,
+      ),
+    }));
+  };
 
   async function handleCreateSubject() {
     if (
@@ -141,15 +231,22 @@ export default function AcademicConfig() {
       !subForm.study_year_id
     )
       return;
+
     try {
-      const created = await createSubject({
+      const validSectionSupervisors = subForm.section_supervisors.filter(
+        (item) => item.section_id > 0 && item.supervisor_id > 0,
+      );
+
+      await createSubject({
         name: subForm.name,
         shortName: subForm.shortName,
         clinic_id: Number(subForm.clinic_id),
         study_year_id: Number(subForm.study_year_id),
         requiresDentalChart: subForm.requiresDentalChart,
         is_active: true,
+        section_supervisors: validSectionSupervisors,
       });
+
       setShowAddSub(false);
       loadData();
     } catch (err) {
@@ -207,7 +304,7 @@ export default function AcademicConfig() {
     }
   }
 
-  const selectedYearObj = studyYears.find((y) => y.id === selectedYearId);
+  const selectedClinicObj = clinics.find((c) => c.id === subForm.clinic_id);
 
   return (
     <div className="flex flex-col">
@@ -343,6 +440,62 @@ export default function AcademicConfig() {
                             )}
                           </div>
 
+                          {((sub.section_supervisors &&
+                            sub.section_supervisors.length > 0) ||
+                            (sub.subjectSections &&
+                              sub.subjectSections.length > 0)) && (
+                            <div className="my-2.5 space-y-1.5 pt-2 border-t border-[hsl(var(--color-border)/0.4)]">
+                              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                                <Layers size={10} className="text-primary" />{" "}
+                                Assigned Sections & Supervisors
+                              </p>
+
+                              <div className="space-y-1 max-h-28 overflow-y-auto pr-1">
+                                {(
+                                  sub.section_supervisors || sub.subjectSections
+                                )?.map((item, idx) => {
+                                  const sectionName =
+                                    item.section?.name ||
+                                    clinics
+                                      .flatMap((c) => c.sections || [])
+                                      .find((s) => s.id === item.section_id)
+                                      ?.name ||
+                                    `Section #${item.section_id}`;
+
+                                  const supervisorName =
+                                    item.supervisor?.full_name ||
+                                    supervisors.find(
+                                      (s) => s.id === item.supervisor_id,
+                                    )?.full_name ||
+                                    "Unassigned";
+
+                                  return (
+                                    <div
+                                      key={
+                                        item.id ||
+                                        `${item.section_id}-${item.supervisor_id}`
+                                      }
+                                      className="flex items-center justify-between text-[11px] bg-[hsl(var(--color-raised))] px-2 py-1 rounded border border-[hsl(var(--color-border)/0.3)]"
+                                    >
+                                      <span className="font-medium text-foreground truncate max-w-[120px]">
+                                        {sectionName}
+                                      </span>
+                                      <span className="text-[10px] text-muted-foreground flex items-center gap-1 bg-primary/5 px-1.5 py-0.5 rounded border border-primary/20">
+                                        <UserCheck
+                                          size={10}
+                                          className="text-primary"
+                                        />
+                                        <span className="text-foreground font-semibold truncate max-w-[100px]">
+                                          {supervisorName}
+                                        </span>
+                                      </span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+
                           <div className="space-y-1.5 pt-2 border-t border-[hsl(var(--color-border)/0.4)]">
                             <div className="flex items-center justify-between">
                               <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
@@ -397,9 +550,10 @@ export default function AcademicConfig() {
         })}
       </div>
 
+      {/* Modal: Setup New Clinical Subject */}
       {showAddSub && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
-          <div className="w-full max-w-md rounded-xl border border-[hsl(var(--color-border))] bg-card shadow-2xl overflow-hidden">
+          <div className="w-full max-w-md rounded-xl border border-[hsl(var(--color-border))] bg-card shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
             <div className="flex items-center justify-between p-5 border-b border-[hsl(var(--color-border))]">
               <h3 className="font-bold text-foreground flex items-center gap-2">
                 <BookOpen size={18} className="text-primary" /> Setup New
@@ -413,7 +567,7 @@ export default function AcademicConfig() {
               </button>
             </div>
 
-            <div className="p-5 space-y-4">
+            <div className="p-5 space-y-4 overflow-y-auto">
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1.5">
                   Subject Name
@@ -474,14 +628,12 @@ export default function AcademicConfig() {
                 </label>
                 <select
                   value={subForm.clinic_id}
-                  onChange={(e) =>
-                    setSubForm((f) => ({
-                      ...f,
-                      clinic_id: Number(e.target.value),
-                    }))
-                  }
-                  className="w-full rounded-lg border border-[hsl(var(--color-border))] bg-[hsl(var(--color-raised))] px-3 py-2.5 text-sm focus:outline-none focus:border-primary text-foreground"
+                  onChange={(e) => handleClinicChange(Number(e.target.value))}
+                  className="w-full rounded-lg border border-[hsl(var(--color-border))] bg-[hsl(var(--color-raised))] px-3 py-2.5 text-sm focus:outline-none focus:border-primary text-foreground font-semibold"
                 >
+                  <option value={0} disabled>
+                    -- Select Clinic --
+                  </option>
                   {clinics.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -490,7 +642,96 @@ export default function AcademicConfig() {
                 </select>
               </div>
 
-              <div className="flex items-center gap-2 pt-2">
+              {/* ── Multi-Section & Supervisor Selection ── */}
+              {selectedClinicObj && (
+                <div className="p-3.5 rounded-lg bg-[hsl(var(--color-raised))] border border-[hsl(var(--color-border))] space-y-3">
+                  <label className="block text-[11px] font-bold text-foreground mb-1 flex items-center gap-1.5">
+                    <Layers size={13} className="text-primary" /> Select
+                    Sections & Assign Supervisors
+                  </label>
+
+                  {selectedClinicObj.sections &&
+                  selectedClinicObj.sections.length > 0 ? (
+                    <div className="space-y-2">
+                      {selectedClinicObj.sections.map((sec) => {
+                        const assigned = subForm.section_supervisors.find(
+                          (item) => item.section_id === sec.id,
+                        );
+                        const isSelected = !!assigned;
+
+                        return (
+                          <div
+                            key={sec.id}
+                            className={`p-2.5 rounded-md border text-xs transition-all space-y-2 ${
+                              isSelected
+                                ? "border-primary/60 bg-card shadow-sm"
+                                : "border-[hsl(var(--color-border)/0.5)] bg-card/50 text-muted-foreground"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <label className="flex items-center gap-2 cursor-pointer font-medium text-foreground">
+                                <input
+                                  type="checkbox"
+                                  checked={isSelected}
+                                  onChange={(e) =>
+                                    handleSectionToggle(
+                                      sec.id,
+                                      e.target.checked,
+                                    )
+                                  }
+                                  className="rounded border-[hsl(var(--color-border))] text-primary focus:ring-primary h-4 w-4"
+                                />
+                                <span>{sec.name}</span>
+                              </label>
+                              <span className="text-[10px] font-mono text-muted-foreground">
+                                ID: #{sec.id}
+                              </span>
+                            </div>
+
+                            {/* Supervisor Dropdown for this specific section */}
+                            {isSelected && (
+                              <div className="pl-6 pt-1.5 border-t border-[hsl(var(--color-border)/0.3)]">
+                                <label className="block text-[10px] font-semibold text-muted-foreground mb-1 flex items-center gap-1">
+                                  <UserCheck
+                                    size={11}
+                                    className="text-primary"
+                                  />{" "}
+                                  Supervisor for {sec.name}:
+                                </label>
+                                <select
+                                  value={assigned.supervisor_id}
+                                  onChange={(e) =>
+                                    handleSupervisorChangeForSection(
+                                      sec.id,
+                                      Number(e.target.value),
+                                    )
+                                  }
+                                  className="w-full rounded-md border border-[hsl(var(--color-border))] bg-[hsl(var(--color-raised))] px-2.5 py-1.5 text-xs focus:outline-none focus:border-primary text-foreground font-medium"
+                                >
+                                  <option value={0}>
+                                    -- Select Supervisor --
+                                  </option>
+                                  {supervisors.map((sup) => (
+                                    <option key={sup.id} value={sup.id}>
+                                      {sup.full_name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-amber-400 italic">
+                      No sections available in this clinic.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 pt-1">
                 <input
                   type="checkbox"
                   id="requiresChart"
@@ -521,7 +762,12 @@ export default function AcademicConfig() {
               </button>
               <button
                 onClick={handleCreateSubject}
-                disabled={!subForm.name || !subForm.shortName}
+                disabled={
+                  !subForm.name ||
+                  !subForm.shortName ||
+                  !subForm.clinic_id ||
+                  !subForm.study_year_id
+                }
                 className="flex-1 py-2.5 text-xs font-semibold rounded-lg bg-primary text-[#031716] hover:bg-[#6BA3BE] transition-colors disabled:opacity-50"
               >
                 Create Subject
@@ -531,6 +777,7 @@ export default function AcademicConfig() {
         </div>
       )}
 
+      {/* Modal: Add Subject Procedure */}
       {showAddProc && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
           <div className="w-full max-w-sm rounded-xl border border-[hsl(var(--color-border))] bg-card shadow-2xl overflow-hidden p-5">
@@ -637,6 +884,7 @@ export default function AcademicConfig() {
         </div>
       )}
 
+      {/* Modal: Delete Subject */}
       {deletingSub && (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-fade-in">
           <div className="bg-card border border-[hsl(var(--color-border))] rounded-xl w-full max-w-sm p-6 shadow-panel">
@@ -671,6 +919,7 @@ export default function AcademicConfig() {
         </div>
       )}
 
+      {/* Modal: Delete Procedure */}
       {deletingProc && (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-fade-in">
           <div className="bg-card border border-[hsl(var(--color-border))] rounded-xl w-full max-w-sm p-6 shadow-panel">

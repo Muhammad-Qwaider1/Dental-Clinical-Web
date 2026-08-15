@@ -24,10 +24,10 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
   admin: [
     { label: "Dashboard",         path: "/admin",           icon: LayoutDashboard },
     { label: "Users & Roles",     path: "/admin/users",     icon: Users },
-    { label: "Academic Config",   path: "/admin/academic",  icon: BookOpen },
     { label: "Clinic Management", path: "/admin/clinics",   icon: Building2 },
+    { label: "Academic Config",   path: "/admin/academic",  icon: BookOpen },
     { label: "Analytics",         path: "/admin/analytics", icon: BarChart3 },
-    { label: "System Settings",   path: "/admin/settings",  icon: Settings },
+    // { label: "System Settings",   path: "/admin/settings",  icon: Settings },
 
   ],
   patient_coordinator: [

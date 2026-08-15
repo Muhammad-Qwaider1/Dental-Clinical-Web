@@ -235,10 +235,6 @@ export default function AdminDashboard() {
                       <p className="text-sm font-medium text-foreground">
                         {s.name}
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        Year {s.study_year_id || s.academicYear || "—"} ·{" "}
-                        {s.enrolledStudents || 0} students
-                      </p>
                     </div>
                     {(s.shortName || s.required_cases) && (
                       <span className="text-xs font-semibold text-primary">

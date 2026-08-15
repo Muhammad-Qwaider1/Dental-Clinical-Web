@@ -69,6 +69,7 @@ export const createSubject = async (data: {
   study_year_id: number;
   requiresDentalChart?: boolean;
   is_active?: boolean;
+  section_supervisors?: { section_id: number; supervisor_id: number }[];
 }): Promise<any> => {
   const res = await apiClient.post("/subjects", data);
   return res.data?.data?.data ?? res.data?.data ?? res.data;
@@ -162,6 +163,7 @@ function calcAge(dateOfBirth?: string): number {
 }
 
 function mapBackendPatient(p: any): Patient {
+  const dob = p.dateOfBirth || p.date_of_birth || "";
   return {
     id: String(p.id),
     full_name: p.full_name || p.name || "Unknown Patient",
@@ -170,10 +172,12 @@ function mapBackendPatient(p: any): Patient {
     medical_history: p.medical_history || "",
     allergies: p.allergies || "",
     current_medications: p.current_medications || "",
+    symptoms: p.symptoms || "",
+    dateOfBirth: dob,
     created_at: p.created_at || new Date().toISOString(),
-    age: calcAge(p.dateOfBirth || p.date_of_birth),
+    age: calcAge(dob),
     gender: (p.gender === "female" ? "female" : "male") as "male" | "female",
-    chiefComplaint: p.chief_complaint || p.symptoms || "",
+    chiefComplaint: p.chief_complaint || p.chiefComplaint || "",
     triageLevel: "routine",
     status: "unassigned",
   };
@@ -225,7 +229,9 @@ export const getUnassignedPatients = async (): Promise<Patient[]> => {
     const requestsList = Array.isArray(requests) ? requests : [];
 
     const pendingRequests = requestsList.filter((r: any) => {
-      const status = String(r?.status || "").toLowerCase().trim();
+      const status = String(r?.status || "")
+        .toLowerCase()
+        .trim();
       return status === "pending" || status === "under_review";
     });
 
@@ -238,7 +244,10 @@ export const getUnassignedPatients = async (): Promise<Patient[]> => {
         id: String(r.id),
         patient_id: r.patient_id,
         appointment_id: r.appointment?.id || r.appointment_id || 1,
-        full_name: realPatient?.full_name || r.patient_name || `Patient #${r.patient_id}`,
+        full_name:
+          realPatient?.full_name ||
+          r.patient_name ||
+          `Patient #${r.patient_id}`,
         phone: realPatient?.phone || r.patient_phone || "—",
         is_walkin: realPatient?.is_walkin ?? true,
         medical_history: realPatient?.medical_history || r.symptoms || "",
@@ -363,14 +372,19 @@ export const getStudentsList = async (): Promise<Student[]> => {
   }
 };
 
-export const createInitialExamination = async (payload: CreateInitialExamPayload) => {
+export const createInitialExamination = async (
+  payload: CreateInitialExamPayload,
+) => {
   const response = await apiClient.post("/initial-examination", payload);
   return response.data;
 };
 
 // ── System Settings & Logs ───────────────────────────────────────────
 
-export const getSystemSettings = async (): Promise<Record<string, any> | null> => {
+export const getSystemSettings = async (): Promise<Record<
+  string,
+  any
+> | null> => {
   try {
     const stored = localStorage.getItem("dental_admin_settings");
     return stored ? JSON.parse(stored) : null;
@@ -379,7 +393,9 @@ export const getSystemSettings = async (): Promise<Record<string, any> | null> =
   }
 };
 
-export const updateSystemSettings = async (settings: Record<string, any>): Promise<boolean> => {
+export const updateSystemSettings = async (
+  settings: Record<string, any>,
+): Promise<boolean> => {
   try {
     localStorage.setItem("dental_admin_settings", JSON.stringify(settings));
     return true;
@@ -521,6 +537,11 @@ export const createSupervisor = async (data: {
   father_name: string;
   email: string;
   phone: string;
+  schedules?: {
+    day_of_week: string;
+    start_time: string;
+    end_time: string;
+  }[];
 }) => {
   return await apiClient.post("/supervisors", data);
 };
@@ -543,7 +564,7 @@ export const importStudents = async (file: File) => {
       "Content-Type": "multipart/form-data",
     },
   });
-  
+
   return res.data;
 };
 
@@ -593,8 +614,18 @@ export const getAdminAnalyticsData = async (): Promise<AdminAnalyticsData> => {
     }).length;
 
     const monthNames = [
-      "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
     ];
     const monthlyMap = new Map<
       string,
@@ -748,4 +779,11 @@ export const createSubjectDiagnosisQuestion = async (
     payload,
   );
   return res.data?.data ?? res.data;
+};
+
+// ── Supervisors ───────────────────────────────────────────────────
+
+export const getSupervisors = async (): Promise<any[]> => {
+  const res = await apiClient.get("/supervisors");
+  return unwrapList(res);
 };
