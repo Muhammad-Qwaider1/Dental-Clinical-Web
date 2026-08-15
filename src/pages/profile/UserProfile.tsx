@@ -10,7 +10,7 @@ interface UserProfileProps {
 
 export default function UserProfile({ isOpen, onClose }: UserProfileProps) {
   const { user } = useAuth();
-  
+
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -36,7 +36,7 @@ export default function UserProfile({ isOpen, onClose }: UserProfileProps) {
 
   const handleSaveChanges = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (password && password !== confirmPassword) {
       alert("Passwords do not match!");
       return;
@@ -52,10 +52,9 @@ export default function UserProfile({ isOpen, onClose }: UserProfileProps) {
   return createPortal(
     <div className="fixed inset-0 bg-black/70 z-[9999] flex items-center justify-center p-4 backdrop-blur-sm animate-fade-in">
       <div className="bg-card border border-[hsl(var(--color-border))] rounded-xl w-full max-w-md overflow-hidden shadow-panel animate-scale-in">
-        
         <div className="flex items-center justify-between p-5 border-b border-[hsl(var(--color-border))]">
           <h2 className="text-sm font-bold text-foreground">Update Profile</h2>
-          <button 
+          <button
             onClick={onClose}
             className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
           >
@@ -65,25 +64,28 @@ export default function UserProfile({ isOpen, onClose }: UserProfileProps) {
 
         <form onSubmit={handleSaveChanges}>
           <div className="p-5 space-y-4 flex flex-col items-center">
-            
             <div className="relative group mb-1">
               <div className="w-20 h-20 rounded-full border-2 border-primary/30 overflow-hidden bg-[hsl(var(--color-primary)/0.1)] flex items-center justify-center text-primary text-xl font-bold shadow-sm">
                 {profileImage ? (
-                  <img src={profileImage} alt="Avatar" className="w-full h-full object-cover" />
+                  <img
+                    src={profileImage}
+                    alt="Avatar"
+                    className="w-full h-full object-cover"
+                  />
                 ) : (
-                  user?.name?.charAt(0).toUpperCase() ?? <User size={24} />
+                  (user?.name?.charAt(0).toUpperCase() ?? <User size={24} />)
                 )}
               </div>
-              
-              <input 
-                type="file" 
-                ref={fileInputRef} 
-                onChange={handleImageChange} 
-                accept="image/*" 
-                className="hidden" 
+
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleImageChange}
+                accept="image/*"
+                className="hidden"
               />
 
-              <button 
+              <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 className="absolute bottom-0 right-0 p-1.5 rounded-full bg-primary text-[#031716] hover:bg-[#6BA3BE] shadow-md transition-colors cursor-pointer"
@@ -94,7 +96,6 @@ export default function UserProfile({ isOpen, onClose }: UserProfileProps) {
             </div>
 
             <div className="w-full space-y-3.5">
-              
               <div>
                 <label className="block text-[11px] font-medium text-muted-foreground mb-1.5 flex items-center gap-1">
                   <User size={12} className="text-primary" /> Username
@@ -104,7 +105,6 @@ export default function UserProfile({ isOpen, onClose }: UserProfileProps) {
                 </div>
               </div>
 
-              {/* تعديل البريد الإلكتروني */}
               <div>
                 <label className="block text-[11px] font-medium text-muted-foreground mb-1.5 flex items-center gap-1">
                   <Mail size={12} className="text-primary" /> Email
@@ -135,7 +135,8 @@ export default function UserProfile({ isOpen, onClose }: UserProfileProps) {
               {password && (
                 <div className="animate-fade-in">
                   <label className="block text-[11px] font-medium text-muted-foreground mb-1.5 flex items-center gap-1">
-                    <KeyRound size={12} className="text-primary" /> Confirm New Password
+                    <KeyRound size={12} className="text-primary" /> Confirm New
+                    Password
                   </label>
                   <input
                     type="password"
@@ -147,7 +148,6 @@ export default function UserProfile({ isOpen, onClose }: UserProfileProps) {
                   />
                 </div>
               )}
-
             </div>
           </div>
 
@@ -167,9 +167,8 @@ export default function UserProfile({ isOpen, onClose }: UserProfileProps) {
             </button>
           </div>
         </form>
-
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }
