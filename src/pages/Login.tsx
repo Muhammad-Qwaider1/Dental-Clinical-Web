@@ -156,11 +156,8 @@ export default function Login() {
             </div>
           </div>
 
-          {/* Forgot Password */}
           <div className="flex items-center justify-between text-xs pt-1">
-            <a href="#" className="text-[#0C969C] hover:underline font-medium transition-colors">
-              Forgot password?
-            </a>
+            
           </div>
 
           {error && (
