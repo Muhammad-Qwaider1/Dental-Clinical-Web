@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { AppHeader } from "@/components/shared/AppHeader";
 import { StatsCard } from "@/components/shared/StatsCard";
 import {
-  getUsers,
+  getAllUsers,
   getStudentsList,
   getClinics,
   getSubjects,
@@ -45,64 +45,58 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     async function fetchDashboardData() {
-      try {
-        const [
-          usersRes,
-          studentsList,
-          clinicsList,
-          subjectsList,
-          patientsList,
-          logsList,
-        ] = await Promise.all([
-          getUsers({ limit: 100 }).catch(() => []),
-          getStudentsList().catch(() => []),
-          getClinics().catch(() => []),
-          getSubjects().catch(() => []),
-          getAdminPatients().catch(() => []),
-          getSystemLogs().catch(() => []),
-        ]);
+    try {
+      const [
+        usersArray,     // <--- أصبحت تعيد كل المستخدمين (555)
+        studentsList,
+        clinicsList,
+        subjectsList,
+        patientsList,
+        logsList,
+      ] = await Promise.all([
+        getAllUsers().catch(() => []), // <--- استخدام getAllUsers بدلاً من getUsers({ limit: 100 })
+        getStudentsList().catch(() => []),
+        getClinics().catch(() => []),
+        getSubjects().catch(() => []),
+        getAdminPatients().catch(() => []),
+        getSystemLogs().catch(() => []),
+      ]);
 
-        const usersArray: any[] = Array.isArray(usersRes)
-          ? usersRes
-          : Array.isArray(usersRes?.data)
-            ? usersRes.data
-            : Array.isArray(usersRes?.data?.data)
-              ? usersRes.data.data
-              : [];
+      const supervisorsCount = usersArray.filter(
+        (u) => u.role === "supervisor",
+      ).length;
 
-        const supervisorsCount = usersArray.filter(
-          (u) => u.role === "supervisor",
-        ).length;
-        const studentsCount =
-          studentsList.length ||
-          usersArray.filter((u) => u.role === "student").length;
-        const patientsCount =
-          patientsList.length ||
-          usersArray.filter((u) => u.role === "patient").length;
+      const studentsCount =
+        studentsList.length ||
+        usersArray.filter((u) => u.role === "student").length;
 
-        const coordinatorsCount = usersArray.filter(
-          (u) => u.role === "coordinator" || u.role === "patient_coordinator",
-        ).length;
+      const patientsCount =
+        patientsList.length ||
+        usersArray.filter((u) => u.role === "patient").length;
 
-        setStats({
-          totalCoordinators: coordinatorsCount,
-          totalStudents: studentsCount,
-          activeClinics: clinicsList.length || 0,
-          totalSubjects: subjectsList.length || 0,
-          totalPatients: patientsCount,
-          totalSupervisors: supervisorsCount,
-        });
+      const coordinatorsCount = usersArray.filter(
+        (u) => u.role === "coordinator" || u.role === "patient_coordinator",
+      ).length;
 
-        setClinics(clinicsList.slice(0, 5));
-        setSubjects(subjectsList.slice(0, 5));
-        setRecentLogs(logsList.slice(0, 6));
-      } catch (error) {
-        console.error("Error fetching dashboard data:", error);
-      }
+      setStats({
+        totalCoordinators: coordinatorsCount,
+        totalStudents: studentsCount,
+        activeClinics: clinicsList.length || 0,
+        totalSubjects: subjectsList.length || 0,
+        totalPatients: patientsCount,
+        totalSupervisors: supervisorsCount,
+      });
+
+      setClinics(clinicsList.slice(0, 5));
+      setSubjects(subjectsList.slice(0, 5));
+      setRecentLogs(logsList.slice(0, 6));
+    } catch (error) {
+      console.error("Error fetching dashboard data:", error);
     }
+  }
 
-    fetchDashboardData();
-  }, []);
+  fetchDashboardData();
+}, []);
 
   return (
     <div className="flex flex-col">

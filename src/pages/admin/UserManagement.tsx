@@ -331,6 +331,24 @@ export default function UserManagement() {
 
   const triggerBulkImport = () => fileInputRef.current?.click();
 
+  const getPaginationRange = (current: number, total: number) => {
+    const delta = 1;
+    const range: (number | string)[] = [];
+
+    for (let i = 1; i <= total; i++) {
+      if (
+        i === 1 ||
+        i === total ||
+        (i >= current - delta && i <= current + delta)
+      ) {
+        range.push(i);
+      } else if (range[range.length - 1] !== "...") {
+        range.push("...");
+      }
+    }
+    return range;
+  };
+
   return (
     <div className="flex flex-col">
       <AppHeader
@@ -682,9 +700,6 @@ export default function UserManagement() {
                     <th className="px-4 py-3 text-xs font-semibold text-muted-foreground">
                       Academic Level
                     </th>
-                    <th className="px-4 py-3 text-xs font-semibold text-muted-foreground">
-                      Account Status
-                    </th>
                     <th className="px-4 py-3 text-xs font-semibold text-muted-foreground text-center">
                       Actions
                     </th>
@@ -716,20 +731,7 @@ export default function UserManagement() {
                         {s.universityId || "—"}
                       </td>
                       <td className="px-4 py-3 text-xs text-foreground/90 font-medium">
-                        {s.academicYear ? `Year ${s.academicYear}` : "Year —"} ·{" "}
-                        <span className="text-muted-foreground">
-                          {s.cohortGroup || "—"}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <StatusBadge
-                          variant={
-                            s.status === "frozen" ? "warning" : "success"
-                          }
-                          label={
-                            s.status === "frozen" ? "Frozen" : "Mobile Verified"
-                          }
-                        />
+                        {s.academicYear ? `Year ${s.academicYear}` : "Year —"}
                       </td>
 
                       <td className="px-4 py-3 text-center">
@@ -775,8 +777,7 @@ export default function UserManagement() {
                             : "bg-blue-500/10 text-blue-400 border border-blue-500/20",
                         )}
                       >
-                        {s.academicYear ? `Year ${s.academicYear}` : "Year —"} ·{" "}
-                        {s.cohortGroup || "—"}
+                        {s.academicYear ? `Year ${s.academicYear}` : "Year —"}
                       </span>
 
                       <button
@@ -820,12 +821,6 @@ export default function UserManagement() {
                     </div>
                   </div>
                   <div className="mt-4 pt-1 flex items-center justify-between">
-                    <StatusBadge
-                      variant={s.status === "frozen" ? "warning" : "success"}
-                      label={
-                        s.status === "frozen" ? "Frozen" : "Mobile Verified"
-                      }
-                    />
                     <span className="text-[9px] text-muted-foreground font-mono">
                       {s.createdAt}
                     </span>
@@ -837,8 +832,8 @@ export default function UserManagement() {
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between bg-card p-3 rounded-xl border border-border mt-4 text-xs">
-            <span className="text-muted-foreground">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card p-3 rounded-xl border border-border mt-4 text-xs shadow-sm">
+            <span className="text-muted-foreground text-center sm:text-left">
               Showing{" "}
               <span className="font-semibold text-foreground">
                 {indexOfFirstItem + 1}
@@ -853,36 +848,53 @@ export default function UserManagement() {
               </span>{" "}
               {tab}
             </span>
-            <div className="flex items-center gap-1">
+
+            <div className="flex items-center gap-1 overflow-x-auto max-w-full pb-1 sm:pb-0">
               <button
                 onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
                 disabled={currentPage === 1}
-                className="p-1.5 rounded-md border border-border hover:bg-[hsl(var(--color-muted-bg)/0.1)] transition-colors disabled:opacity-40"
+                className="p-1.5 rounded-md border border-border hover:bg-[hsl(var(--color-muted-bg)/0.1)] transition-colors disabled:opacity-40 shrink-0"
+                title="Previous Page"
               >
                 <ChevronLeft size={14} />
               </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                (page) => (
+
+              {getPaginationRange(currentPage, totalPages).map((item, idx) => {
+                if (item === "...") {
+                  return (
+                    <span
+                      key={`dots-${idx}`}
+                      className="px-2 py-1 text-muted-foreground select-none text-xs font-bold"
+                    >
+                      ...
+                    </span>
+                  );
+                }
+
+                const pageNum = item as number;
+                return (
                   <button
-                    key={page}
-                    onClick={() => setCurrentPage(page)}
+                    key={pageNum}
+                    onClick={() => setCurrentPage(pageNum)}
                     className={cn(
-                      "w-7 h-7 font-medium rounded-md transition-colors",
-                      currentPage === page
-                        ? "bg-primary text-[#031716] font-bold"
-                        : "text-muted-foreground hover:bg-[hsl(var(--color-muted-bg)/0.1)]",
+                      "min-w-[28px] h-7 px-2 font-medium text-xs rounded-md transition-colors shrink-0 flex items-center justify-center",
+                      currentPage === pageNum
+                        ? "bg-primary text-[#031716] font-bold shadow-sm"
+                        : "text-muted-foreground hover:bg-[hsl(var(--color-muted-bg)/0.1)] hover:text-foreground",
                     )}
                   >
-                    {page}
+                    {pageNum}
                   </button>
-                ),
-              )}
+                );
+              })}
+
               <button
                 onClick={() =>
                   setCurrentPage((p) => Math.min(p + 1, totalPages))
                 }
                 disabled={currentPage === totalPages}
-                className="p-1.5 rounded-md border border-border hover:bg-[hsl(var(--color-muted-bg)/0.1)] transition-colors disabled:opacity-40"
+                className="p-1.5 rounded-md border border-border hover:bg-[hsl(var(--color-muted-bg)/0.1)] transition-colors disabled:opacity-40 shrink-0"
+                title="Next Page"
               >
                 <ChevronRight size={14} />
               </button>

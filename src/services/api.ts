@@ -344,9 +344,30 @@ export const updateUserStatus = async (
 
 export const getStudentsList = async (): Promise<Student[]> => {
   try {
-    const res = await apiClient.get("/students?page=1&limit=100");
-    const data = unwrapList(res);
-    return data.map((s: any) => ({
+    let allStudents: any[] = [];
+    let page = 1;
+    const limit = 100;
+    let hasMore = true;
+
+    while (hasMore) {
+      const res = await apiClient.get("/students", {
+        params: { page, limit },
+      });
+      const list = unwrapList(res);
+
+      if (Array.isArray(list) && list.length > 0) {
+        allStudents = [...allStudents, ...list];
+        if (list.length < limit) {
+          hasMore = false;
+        } else {
+          page++;
+        }
+      } else {
+        hasMore = false;
+      }
+    }
+
+    return allStudents.map((s: any) => ({
       id: String(s.id),
       name: s.user?.full_name || s.name || "Unknown",
       universityId:
@@ -473,12 +494,31 @@ export const getIdleClinicalCases = async () => {
 };
 
 export const getStudentsForAdmin = async (): Promise<User[]> => {
-  const res = await apiClient.get("/students", {
-    params: { page: 1, limit: 100 },
-  });
-  const list = unwrapList(res);
+  let allStudents: any[] = [];
+  let page = 1;
+  const limit = 100;
+  let hasMore = true;
 
-  return list.map((s: any) => {
+  while (hasMore) {
+    const res = await apiClient.get("/students", {
+      params: { page, limit },
+    });
+    const list = unwrapList(res);
+
+    if (Array.isArray(list) && list.length > 0) {
+      allStudents = [...allStudents, ...list];
+
+      if (list.length < limit) {
+        hasMore = false;
+      } else {
+        page++;
+      }
+    } else {
+      hasMore = false;
+    }
+  }
+
+  return allStudents.map((s: any) => {
     const u = s.user || {};
     const level = s.studyYear?.level;
     return {
@@ -495,31 +535,49 @@ export const getStudentsForAdmin = async (): Promise<User[]> => {
       academicYear: typeof level === "number" ? level : undefined,
       cohortGroup: undefined,
       father_name: u.father_name || "—",
-      // department: u.father_name || undefined,
       permissions: undefined,
     };
   });
 };
 
 export const getStaffUsers = async (): Promise<User[]> => {
-  const res = await apiClient.get("/users", {
-    params: { page: 1, limit: 100 },
-  });
+  let allUsers: any[] = [];
+  let page = 1;
+  const limit = 100;
+  let hasMore = true;
 
-  const payload = res?.data?.data ?? res?.data ?? {};
-  const raw = Array.isArray(payload)
-    ? payload
-    : Array.isArray(payload.data)
-      ? payload.data
-      : [];
+  while (hasMore) {
+    const res = await apiClient.get("/users", {
+      params: { page, limit },
+    });
+    const list = unwrapList(res);
 
-  const staffOnly = raw.filter((u: any) =>
-    ["admin", "coordinator", "supervisor"].includes(
-      String(u.role || "").toLowerCase(),
-    ),
-  );
+    if (Array.isArray(list) && list.length > 0) {
+      allUsers = [...allUsers, ...list];
+      if (list.length < limit) {
+        hasMore = false;
+      } else {
+        page++;
+      }
+    } else {
+      hasMore = false;
+    }
+  }
 
-  return staffOnly.map(mapBackendUser);
+  return allUsers
+    .filter((u: any) => u.role !== "student")
+    .map((u: any) => ({
+      id: String(u.id),
+      name: u.full_name || "Unknown",
+      email: u.email || "",
+      role: mapBackendRole(u.role || "staff"),
+      phone: u.phone || undefined,
+      createdAt: u.created_at
+        ? String(u.created_at).slice(0, 10)
+        : new Date().toISOString().slice(0, 10),
+      status: u.is_active === false ? "frozen" : "active",
+      father_name: u.father_name || "—",
+    }));
 };
 
 export const createStudent = async (data: {
@@ -786,4 +844,40 @@ export const createSubjectDiagnosisQuestion = async (
 export const getSupervisors = async (): Promise<any[]> => {
   const res = await apiClient.get("/supervisors");
   return unwrapList(res);
+};
+
+
+export const getAllUsers = async (): Promise<User[]> => {
+  let allUsers: any[] = [];
+  let page = 1;
+  const limit = 100;
+  let hasMore = true;
+
+  while (hasMore) {
+    const res = await apiClient.get("/users", {
+      params: { page, limit },
+    });
+    
+    const payload = res?.data?.data ?? res?.data ?? {};
+    const list = Array.isArray(payload)
+      ? payload
+      : Array.isArray(payload.data)
+        ? payload.data
+        : Array.isArray(payload.users)
+          ? payload.users
+          : [];
+
+    if (Array.isArray(list) && list.length > 0) {
+      allUsers = [...allUsers, ...list];
+      if (list.length < limit) {
+        hasMore = false;
+      } else {
+        page++;
+      }
+    } else {
+      hasMore = false;
+    }
+  }
+
+  return allUsers.map(mapBackendUser);
 };
