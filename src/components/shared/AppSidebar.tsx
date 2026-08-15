@@ -9,7 +9,7 @@ import {
   LayoutDashboard, FileText, Users, CheckSquare, BarChart3,
   Settings, GraduationCap, Building2, BookOpen, LogOut,
   ChevronLeft, ChevronRight, UserCog, ClipboardList,
-  Route, Activity, ShieldCheck, Stethoscope, Clock,   // ← Added Clock
+  Activity, ShieldCheck, Stethoscope, Clock,
 } from "lucide-react";
 
 
@@ -33,8 +33,6 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
   patient_coordinator: [
     { label: "Dashboard",      path: "/coordinator",            icon: LayoutDashboard },
     { label: "Patients",       path: "/coordinator/patients",   icon: ClipboardList },
-    { label: "Case Routing",   path: "/coordinator/routing",    icon: Route },
-    { label: "Case Transfers", path: "/coordinator/transfers",  icon: Route },
     { label: "Idle Cases",     path: "/coordinator/idle-cases",  icon: Clock },
     { label: "Flow Analytics", path: "/coordinator/analytics",  icon: Activity },
 

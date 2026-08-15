@@ -1,7 +1,7 @@
 import { User, Phone, Building2, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Patient } from "@/types";
-import { TriageBadge, PatientStatusBadge } from "./StatusBadge";
+import { PatientStatusBadge } from "./StatusBadge";
 
 interface PatientCardProps {
   patient: Patient;
@@ -33,9 +33,8 @@ export function PatientCard({ patient: p, onClick, compact, actionLabel, onActio
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h4 className={cn("font-semibold text-foreground truncate", compact ? "text-sm" : "text-base")}>
-              {p.name}
+              {p.full_name}
             </h4>
-            <TriageBadge level={p.triageLevel} />
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">
             {p.age}y · {p.gender === "male" ? "Male" : "Female"} · {p.id.toUpperCase()}

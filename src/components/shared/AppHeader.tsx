@@ -30,12 +30,6 @@ export function AppHeader({ title, subtitle, actions }: AppHeaderProps) {
       <div className="flex items-center gap-2">
         {actions && <div className="flex items-center gap-2 mr-2">{actions}</div>}
 
-        {/* 2. notification Button */}
-        <button className="relative flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-[hsl(var(--color-muted-bg)/0.15)] hover:text-foreground transition-colors">
-          <Bell size={16} />
-          <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#0C969C]" />
-        </button>
-
         {/* 3. for switch mode */}
         <div className="flex h-8 w-8 items-center justify-center">
           <ThemeToggle />

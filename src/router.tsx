@@ -17,8 +17,6 @@ import AdminAnalytics from "./pages/admin/AdminAnalytics";
 // Coordinator
 import CoordinatorDashboard from "./pages/coordinator/CoordinatorDashboard";
 import PatientManagement    from "./pages/coordinator/PatientManagement";
-import CaseRouting          from "./pages/coordinator/CaseRouting";
-import CaseTransfers        from "./pages/coordinator/CaseTransfers";
 import CoordinatorAnalytics from "./pages/coordinator/CoordinatorAnalytics";
 import IdleCases            from "./pages/coordinator/IdleCases";
 
@@ -60,8 +58,6 @@ export const routers = [
     children: [
       { index: true,       element: <CoordinatorDashboard /> },
       { path: "patients",  element: <PatientManagement /> },
-      { path: "routing",   element: <CaseRouting /> },
-      { path: "transfers", element: <CaseTransfers /> },
       { path: "analytics", element: <CoordinatorAnalytics /> },
       { path: "idle-cases", element: <IdleCases /> },
     ],
