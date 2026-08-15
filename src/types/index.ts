@@ -8,7 +8,8 @@ export interface User {
   email: string;
   role: UserRole;
   avatar?: string;
-  department?: string;
+  // department?: string;
+  father_name?: string;
   createdAt: string;
   universityId?: string;
   academicYear?: number;
@@ -55,48 +56,30 @@ export interface EvaluationRubric {
 }
 
 export interface ClinicalCase {
-  id: string;
-  patientId: string;
-  patientName: string;
-  studentId: string;
-  studentName: string;
-  subject: string;
-  procedure: ProcedureType;
-  status: CaseStatus;
-  diagnosis?: string;
-  treatmentPlan?: string;
-  notes?: string;
+  id: number;
+  status: string;
   createdAt: string;
-  updatedAt: string;
-  scheduledDate?: string;
-  clinicRoom?: string;
-  xrayUploaded?: boolean;
-  photosUploaded?: boolean;
-  
-  evaluation?: EvaluationRubric; 
-  commentHistory?: {
-    text: string;
-    timestamp: string;
-  }[];
+  patient: { id: number; fullName: string; phone: string };
+  subject: { id: number; name: string; requiresDentalChart: boolean };
+  assignedStudent: { id: number; name: string };
 }
 
-// ── Patients (تم التعديل والتطابق مع الداتابيز المرفقة) ───────────────────────────
+// ── Patients ───────────────────────────────────────────────────────────────────
 
 export type TriageLevel = "routine" | "urgent" | "emergency";
 export type PatientStatus = "unassigned" | "assigned" | "in_treatment" | "completed" | "follow_up";
 
 export interface Patient {
-  id: string; // تسلسلي SERIAL PRIMARY KEY بالداتابيز
-  full_name: string; // تم التعديل من name لـ full_name ليتطابق مع VARCHAR NOT NULL
-  phone: string; // VARCHAR NOT NULL
-  is_walkin: boolean; // BOOLEAN NOT NULL DEFAULT false (قادم من عيادة أو موبايل)
-  medical_history?: string; // TEXT
-  allergies?: string; // TEXT
-  current_medications?: string; // TEXT
-  created_at: string; // TIMESTAMP NOT NULL DEFAULT now()
-  userId?: number; // INTEGER UNIQUE مرتبط بحساب المستخدم للموبايل
+  id: string;
+  full_name: string;
+  phone: string;
+  is_walkin: boolean;
+  medical_history?: string;
+  allergies?: string;
+  current_medications?: string;
+  created_at: string;
+  userId?: number;
   
-  // حقول إضافية يحتاجها الفرونت إند لإدارة وتوزيع الحالات بالكلية
   age: number;
   gender: "male" | "female";
   email?: string;
@@ -110,24 +93,34 @@ export interface Patient {
   lastVisit?: string;
 }
 
+// ── itialExa ───────────────────────────────────────────────────────────────────
+
+export interface CreateInitialExamPayload {
+  request_id: number;
+  patient_id: number;
+  subject_id: number;
+  appointment_id?: number;
+  diagnosis: string;
+  clinicalFindings?: string;
+}
+
 // ── Students ───────────────────────────────────────────────────────────────────
 
 export type CompetencyLevel = "beginner" | "intermediate" | "advanced" | "competent";
 
 export interface Student {
-  id: string;
-  name: string;
-  email: string;
-  academicYear: number;
-  cohort: string;
-  completedCases: number;
-  requiredCases: number;
-  overallGrade: number;
-  competencyLevel: CompetencyLevel;
-  subjects: StudentSubject[];
-  lastActivity: string;
-  complianceScore?: number; 
-  qualityIssues?: string[]; 
+  id: number;
+  university_id: string;
+  created_at: string;
+  user: {
+    id: number;
+    full_name: string;
+    father_name: string;
+    email: string | null;
+    phone: string | null;
+    is_active: boolean;
+  };
+  studyYear: { id: number; name: string; level: number } | null;
 }
 
 export interface StudentSubject {
@@ -138,7 +131,7 @@ export interface StudentSubject {
   grade?: number;
 }
 
-// ── Admin ──────────────────────────────────────────────────────────────────────
+// ── Admin & Academic Configuration ──────────────────────────────────────────────
 
 export interface AcademicSubject {
   id: string;
@@ -150,14 +143,78 @@ export interface AcademicSubject {
   enrolledStudents: number;
 }
 
-export interface Clinic {
-  id: string;
+// Academic Year
+export interface AcademicYear {
+  id: number;
+  label: string;
+  start_date: string;
+  end_date: string;
+  is_active: boolean;
+}
+
+export interface CreateAcademicYearDto {
+  label: string;
+  start_date: string;
+  end_date: string;
+  is_active?: boolean;
+}
+
+// Study Year
+export interface StudyYear {
+  id: number;
   name: string;
-  location: string;
-  chairs: number;
-  activeChairs: number;
-  schedule: string;
-  status: "active" | "inactive" | "maintenance";
+  level: number;
+}
+
+// Subject
+export interface Subject {
+  id: number;
+  study_year_id: number;
+  name: string;
+  shortName?: string;
+  description?: string;
+  is_active: boolean;
+  clinic_id?: number;
+}
+
+export interface CreateSubjectDto {
+  study_year_id: number;
+  name: string;
+  shortName?: string;
+  is_active?: boolean;
+  clinic_id?: number;
+}
+
+// Subject Procedure
+export interface SubjectProcedure {
+  id: number;
+  subject_id: number;
+  name: string;
+  description: string;
+  required_count: number;
+  is_active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateSubjectProcedureDto {
+  subject_id: number;
+  name: string;
+  description?: string;
+  required_count: number;
+  is_active?: boolean;
+}
+
+export interface Chair {
+  id: string;
+  label: string;
+  status: "available" | "maintenance";
+}
+
+export interface Clinic {
+  id: number | string;
+  name: string;
+  description?: string;
 }
 
 export interface SystemLog {
@@ -168,6 +225,33 @@ export interface SystemLog {
   resource: string;
   timestamp: string;
   level: "info" | "warning" | "error";
+}
+
+export interface SystemSettingsState {
+  emailAlerts: boolean;
+  smsEmergency: boolean;
+  weeklyDigest: boolean;
+  whatsappReminders: boolean;
+  maintenanceAlerts: boolean;
+  twoFactor: boolean;
+  sessionTimeout: boolean;
+  activityLogging: boolean;
+  loginLimit: boolean;
+  autoBackup: boolean;
+  pacsIntegration: boolean;
+  hisIntegration: boolean;
+  whatsappApi: boolean;
+}
+
+export interface StudentProcedureProgress {
+  subjectId: number;
+  subject: string;
+  procedures: {
+    subjectProcedureId: number;
+    procedure: string;
+    completed: number;
+    required: number;
+  }[];
 }
 
 // ── Analytics ──────────────────────────────────────────────────────────────────
@@ -186,7 +270,7 @@ export interface ChartDataPoint {
   secondary?: number;
 }
 
-// ── API ─────────────────────────────────────────────────────────────────────
+// ── API ────────────────────────────────────────────────────────────────────────
 
 export interface ApiResponse<T> {
   data: T;
@@ -218,4 +302,61 @@ export interface ClinicSession {
   xrayUploaded?: boolean;
   photosUploaded?: boolean;
   notes?: string;
+}
+
+// ── Clinic Management ──────────────────────────────────────────────────────────
+export interface ClinicPayload {
+  name: string;
+  description?: string;
+}
+
+// ── Analytics Admin ──────────────────────────────────────────────────────────
+export interface ClinicAnalyticsItem {
+  clinicName: string;
+  cases: number;
+  completed: number;
+}
+
+export interface SubjectAnalyticsItem {
+  subjectName: string;
+  subjectCode: string;
+  completed: number;
+  required: number;
+  pct: number;
+}
+
+export interface StudentAnalyticsItem {
+  id: string;
+  name: string;
+  universityId: string;
+  academicYear: string;
+  completedCases: number;
+  requiredCases: number;
+  completionPct: number;
+}
+
+export interface AdminAnalyticsData {
+  stats: {
+    activeStudents: number;
+    currentMonthCases: number;
+    activeClinics: number;
+    overallCompletionRate: number;
+  };
+  clinicData: ClinicAnalyticsItem[];
+  subjectData: SubjectAnalyticsItem[];
+  studentData: StudentAnalyticsItem[];
+}
+
+export interface RegisterWalkInPayload {
+  patientInfo: {
+    full_name: string;
+    phone: string;
+    dateOfBirth: string;
+    gender: "male" | "female";
+    medical_history?: string;
+    current_medications?: string;
+    allergies?: string;
+  };
+  symptoms?: string;
+  chiefComplaint?: string;
 }

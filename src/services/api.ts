@@ -1,131 +1,751 @@
-/**
- * Abstracted API Service Layer
- * All functions return Promises — swap mock implementations for real HTTP calls later.
- */
-
+import { apiClient } from "@/lib/apiClient";
 import type {
-  ClinicalCase, Patient, Student, AcademicSubject,
-  Clinic, SystemLog, User, CaseStatus, ClinicSession
+  ClinicalCase,
+  Patient,
+  Student,
+  AcademicSubject,
+  Clinic,
+  SystemLog,
+  User,
+  UserRole,
+  CaseStatus,
+  ClinicSession,
+  PatientStatus,
+  AcademicYear,
+  CreateAcademicYearDto,
+  StudyYear,
+  Subject,
+  CreateSubjectDto,
+  SubjectProcedure,
+  CreateSubjectProcedureDto,
+  ClinicPayload,
+  AdminAnalyticsData,
+  RegisterWalkInPayload,
+  CreateInitialExamPayload,
 } from "@/types";
-import {
-  MOCK_CASES, MOCK_PATIENTS, MOCK_STUDENTS, MOCK_SUBJECTS,
-  MOCK_CLINICS, MOCK_LOGS, MOCK_CLINIC_SESSIONS
-} from "@/lib/mock-data";
 
-const delay = (ms = 300) => new Promise(res => setTimeout(res, ms));
+function unwrapList<T = any>(response: any): T[] {
+  if (!response) return [];
+  const payload = response?.data?.data ?? response?.data ?? response;
+  if (Array.isArray(payload)) return payload;
+  if (payload && typeof payload === "object") {
+    if (Array.isArray((payload as any).data)) return (payload as any).data;
+    if (Array.isArray((payload as any).items)) return (payload as any).items;
+    if (Array.isArray((payload as any).results))
+      return (payload as any).results;
+  }
+  return [];
+}
 
-// ── Clinical Cases ─────────────────────────────────────────────────────────────
-export const getClinicalCases = async (): Promise<ClinicalCase[]> => {
-  await delay();
-  return [...MOCK_CASES];
+// ── Academic Configuration ──────────────────────────────────────────
+
+export const getStudyYears = async (): Promise<any[]> => {
+  const res = await apiClient.get("/study-years");
+  return unwrapList(res);
 };
 
-export const getClinicalCase = async (id: string): Promise<ClinicalCase | null> => {
-  await delay(150);
-  return MOCK_CASES.find(c => c.id === id) ?? null;
+export const getClinics = async (): Promise<any[]> => {
+  const res = await apiClient.get("/clinics");
+  return res.data?.data?.clinics ?? unwrapList(res);
 };
 
-export const updateCaseStatus = async (id: string, status: CaseStatus, notes?: string): Promise<ClinicalCase> => {
-  await delay(400);
-  const c = MOCK_CASES.find(c => c.id === id);
-  if (!c) throw new Error("Case not found");
-  
-  // تحديث الحالة في المصفوفة الوهمية محلياً لتنعكس أثناء التجريب بالـ UI
-  c.status = status;
-  if (notes) c.notes = notes;
-  c.updatedAt = new Date().toISOString();
-  
-  return { ...c };
+export const getSubjects = async (studyYearId?: number): Promise<any[]> => {
+  const params: Record<string, any> = { page: 1, limit: 100 };
+  if (studyYearId) params.study_year_id = studyYearId;
+
+  const res = await apiClient.get("/subjects", { params });
+  const list = res.data?.data?.subjects ?? unwrapList(res);
+
+  if (studyYearId) {
+    return list.map((s: any) => ({ ...s, study_year_id: studyYearId }));
+  }
+  return list;
 };
 
-export const getPendingCases = async (): Promise<ClinicalCase[]> => {
-  await delay();
-  return MOCK_CASES.filter(c => c.status === "pending_review" || c.status === "in_progress");
+export const createSubject = async (data: {
+  name: string;
+  shortName: string;
+  clinic_id: number;
+  study_year_id: number;
+  requiresDentalChart?: boolean;
+  is_active?: boolean;
+}): Promise<any> => {
+  const res = await apiClient.post("/subjects", data);
+  return res.data?.data?.data ?? res.data?.data ?? res.data;
 };
 
-// ── Clinic Sessions (الجلسات الحية للمشرف) ──────────────────────────────────────────
-export const getClinicSessions = async (): Promise<ClinicSession[]> => {
-  await delay(250);
-  return [...MOCK_CLINIC_SESSIONS];
+export const updateSubject = async (
+  id: number | string,
+  data: Partial<{
+    name: string;
+    shortName: string;
+    clinic_id: number;
+    study_year_id: number;
+    requiresDentalChart: boolean;
+    is_active: boolean;
+  }>,
+): Promise<any> => {
+  const res = await apiClient.patch(`/subjects/${id}`, data);
+  return res.data?.data?.data ?? res.data?.data ?? res.data;
 };
 
-// ── Patients ───────────────────────────────────────────────────────────────────
-export const getPatients = async (): Promise<Patient[]> => {
-  await delay();
-  return [...MOCK_PATIENTS];
+export const deleteSubject = async (id: number | string): Promise<void> => {
+  await apiClient.delete(`/subjects/${id}`);
 };
 
-export const getUnassignedPatients = async (): Promise<Patient[]> => {
-  await delay();
-  return MOCK_PATIENTS.filter(p => p.status === "unassigned");
-};
-
-export const getPatient = async (id: string): Promise<Patient | null> => {
-  await delay(150);
-  return MOCK_PATIENTS.find(p => p.id === id) ?? null;
-};
-
-// ── Students ───────────────────────────────────────────────────────────────────
-export const getStudents = async (): Promise<Student[]> => {
-  await delay();
-  return [...MOCK_STUDENTS];
-};
-
-export const getStudent = async (id: string): Promise<Student | null> => {
-  await delay(150);
-  return MOCK_STUDENTS.find(s => s.id === id) ?? null;
-};
-
-// ── Users ─────────────────────────────────────────────────────────────────────
-export const getUsers = async (): Promise<User[]> => {
-  await delay();
-  const { DEMO_USERS } = await import("@/lib/mock-data");
-  return DEMO_USERS.map(({ password: _p, ...u }) => u);
-};
-
-// ── Academic Subjects ──────────────────────────────────────────────────────────
-export const getSubjects = async (): Promise<AcademicSubject[]> => {
-  await delay();
-  return [...MOCK_SUBJECTS];
-};
-
-// ── Clinics ────────────────────────────────────────────────────────────────────
-export const getClinics = async (): Promise<Clinic[]> => {
-  await delay();
-  return [...MOCK_CLINICS];
-};
-
-// ── System Logs ────────────────────────────────────────────────────────────────
-export const getSystemLogs = async (): Promise<SystemLog[]> => {
-  await delay();
-  return [...MOCK_LOGS].sort(
-    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+export const getSubjectProcedures = async (): Promise<any[]> => {
+  const res = await apiClient.get("/subject-procedures", {
+    params: { limit: 100 },
+  });
+  return (
+    res.data?.data?.procedures ??
+    res.data?.data?.subjectProcedures ??
+    unwrapList(res)
   );
 };
 
-// ── Dashboard Stats ────────────────────────────────────────────────────────────
+export const createSubjectProcedure = async (data: {
+  subject_id: number;
+  name: string;
+  description?: string;
+  required_count: number;
+  is_active?: boolean;
+}): Promise<any> => {
+  const res = await apiClient.post("/subject-procedures", data);
+  return res.data?.data ?? res.data;
+};
 
-export const getAdminStats = async () => {
-  await delay(200);
+export const updateSubjectProcedure = async (
+  id: number | string,
+  data: Partial<{
+    name: string;
+    description: string;
+    required_count: number;
+    is_active: boolean;
+  }>,
+): Promise<any> => {
+  const res = await apiClient.patch(`/subject-procedures/${id}`, data);
+  return res.data?.data ?? res.data;
+};
+
+export const deleteSubjectProcedure = async (
+  id: number | string,
+): Promise<void> => {
+  await apiClient.delete(`/subject-procedures/${id}`);
+};
+
+// ── Real API helpers ─────────────────────────────────────────────────
+
+export const getExaminationRequestsAll = async () => {
+  const res = await apiClient.get("/examination-requests/all");
+  return unwrapList(res);
+};
+
+export const getInitialExaminations = async () => {
+  const res = await apiClient.get("/initial-examination");
+  return unwrapList(res);
+};
+
+export const getClinicalCasesFromApi = async (params?: Record<string, any>) => {
+  const res = await apiClient.get("/clinical-cases", { params });
+  return unwrapList(res);
+};
+
+// ── Patients ──────────────────────────────────────────────────────────
+
+function calcAge(dateOfBirth?: string): number {
+  if (!dateOfBirth) return 0;
+  const dob = new Date(dateOfBirth);
+  if (Number.isNaN(dob.getTime())) return 0;
+  const diff = Date.now() - dob.getTime();
+  return Math.max(0, Math.floor(diff / (365.25 * 24 * 60 * 60 * 1000)));
+}
+
+function mapBackendPatient(p: any): Patient {
   return {
-    totalUsers: 3 + MOCK_STUDENTS.length,
-    totalStudents: MOCK_STUDENTS.length,
-    totalClinics: MOCK_CLINICS.length,
-    activeClinics: MOCK_CLINICS.filter(c => c.status === "active").length,
-    totalSubjects: MOCK_SUBJECTS.length,
-    totalPatients: MOCK_PATIENTS.length,
-    systemAlerts: 1,
+    id: String(p.id),
+    full_name: p.full_name || p.name || "Unknown Patient",
+    phone: p.phone || "—",
+    is_walkin: Boolean(p.is_walkin),
+    medical_history: p.medical_history || "",
+    allergies: p.allergies || "",
+    current_medications: p.current_medications || "",
+    created_at: p.created_at || new Date().toISOString(),
+    age: calcAge(p.dateOfBirth || p.date_of_birth),
+    gender: (p.gender === "female" ? "female" : "male") as "male" | "female",
+    chiefComplaint: p.chief_complaint || p.symptoms || "",
+    triageLevel: "routine",
+    status: "unassigned",
+  };
+}
+
+export const getPatients = async (): Promise<Patient[]> => {
+  try {
+    const res = await apiClient.get("/patients/all-patients");
+    const list = unwrapList(res);
+    return list.map((p: any) => mapBackendPatient(p));
+  } catch (error) {
+    console.error("Error fetching patients:", error);
+    return [];
+  }
+};
+
+export const getAdminPatients = getPatients;
+
+export const getPatient = async (id: string): Promise<Patient | null> => {
+  const all = await getPatients();
+  return all.find((p) => p.id === id) ?? null;
+};
+
+export const updatePatientMedicalRecords = async (
+  id: string | number,
+  payload: {
+    medical_history?: string;
+    allergies?: string;
+    current_medications?: string;
+  },
+) => {
+  const res = await apiClient.patch(`/patients/${id}/medical-records`, payload);
+  return res.data?.data?.patient ?? res.data?.data ?? res.data;
+};
+
+// ── Walk-in Patient Registration ──
+
+export const registerWalkInPatient = async (payload: RegisterWalkInPayload) => {
+  const res = await apiClient.post("/patients", payload);
+  return res.data;
+};
+
+export const getUnassignedPatients = async (): Promise<Patient[]> => {
+  try {
+    const [requests, allPatients] = await Promise.all([
+      getExaminationRequestsAll(),
+      getPatients().catch(() => []),
+    ]);
+    const requestsList = Array.isArray(requests) ? requests : [];
+
+    const pendingRequests = requestsList.filter((r: any) => {
+      const status = String(r?.status || "").toLowerCase().trim();
+      return status === "pending" || status === "under_review";
+    });
+
+    return pendingRequests.map((r: any) => {
+      const realPatient = allPatients.find(
+        (p) => String(p.id) === String(r.patient_id),
+      );
+
+      return {
+        id: String(r.id),
+        patient_id: r.patient_id,
+        appointment_id: r.appointment?.id || r.appointment_id || 1,
+        full_name: realPatient?.full_name || r.patient_name || `Patient #${r.patient_id}`,
+        phone: realPatient?.phone || r.patient_phone || "—",
+        is_walkin: realPatient?.is_walkin ?? true,
+        medical_history: realPatient?.medical_history || r.symptoms || "",
+        allergies: realPatient?.allergies || "",
+        current_medications: realPatient?.current_medications || "",
+        created_at: r.submitted_at || new Date().toISOString(),
+        age: realPatient?.age || 0,
+        gender: realPatient?.gender || "male",
+        chiefComplaint: r.chief_complaint || r.symptoms || "",
+        triageLevel: "routine",
+        status: "unassigned",
+      };
+    });
+  } catch (error) {
+    console.error("Error fetching unassigned patients:", error);
+    return [];
+  }
+};
+
+// ── Students & Users ───────────────────────────────────────────────────
+
+export const getStudentsFromApi = async (): Promise<User[]> => {
+  return getUsers({ role: "student", limit: 100 });
+};
+
+function mapBackendRole(role: string): UserRole {
+  const r = String(role || "").toLowerCase();
+  if (r === "coordinator") return "patient_coordinator";
+  if (r === "admin" || r === "student" || r === "supervisor") {
+    return r as UserRole;
+  }
+  return r as UserRole;
+}
+
+function mapBackendUser(u: any): User {
+  return {
+    id: String(u.id),
+    name: u.full_name || u.name || "Unknown",
+    email: u.email || "",
+    role: mapBackendRole(u.role || "coordinator"),
+    phone: u.phone || undefined,
+    father_name: u.father_name || u.fatherName || "—",
+    // department: u.department || u.father_name || undefined,
+    createdAt: u.created_at
+      ? String(u.created_at).slice(0, 10)
+      : new Date().toISOString().slice(0, 10),
+    status: u.is_active === false ? "frozen" : "active",
+    permissions: {
+      canEditRubrics: true,
+      canReassignCases: false,
+    },
+  };
+}
+
+export const getUsers = async (params?: {
+  role?: string;
+  search?: string;
+  is_active?: boolean;
+  page?: number;
+  limit?: number;
+}): Promise<User[]> => {
+  const res = await apiClient.get("/users", {
+    params: {
+      page: params?.page ?? 1,
+      limit: params?.limit ?? 50,
+      ...(params?.role ? { role: params.role } : {}),
+      ...(params?.search ? { search: params.search } : {}),
+      ...(params?.is_active !== undefined
+        ? { is_active: params.is_active }
+        : {}),
+    },
+  });
+
+  const payload = res?.data?.data ?? res?.data ?? {};
+  const list = Array.isArray(payload)
+    ? payload
+    : Array.isArray(payload.data)
+      ? payload.data
+      : Array.isArray(payload.users)
+        ? payload.users
+        : Object.values(payload || {}).filter(
+            (x) => x && typeof x === "object" && "id" in (x as object),
+          );
+
+  return (list as any[]).map(mapBackendUser);
+};
+
+export const updateUserStatus = async (
+  id: string | number,
+  isActive: boolean,
+): Promise<void> => {
+  await apiClient.patch(`/users/${id}/status`, { is_active: isActive });
+};
+
+export const getStudentsList = async (): Promise<Student[]> => {
+  try {
+    const res = await apiClient.get("/students?page=1&limit=100");
+    const data = unwrapList(res);
+    return data.map((s: any) => ({
+      id: String(s.id),
+      name: s.user?.full_name || s.name || "Unknown",
+      universityId:
+        s.university_id || s.universityId || s.user?.university_id || "—",
+      academicYear:
+        s.studyYear?.name ||
+        (s.studyYear?.level ? `Year ${s.studyYear.level}` : "N/A"),
+      completedCases: 0,
+      requiredCases: 10,
+      email: s.user?.email || "",
+      cohort: "",
+      overallGrade: 0,
+      competencyLevel: "beginner",
+      subjects: [],
+      lastActivity: "",
+    }));
+  } catch (error: any) {
+    if (error.response?.status === 403) {
+      console.warn("403 on /students — empty list");
+      return [];
+    }
+    throw error;
+  }
+};
+
+export const createInitialExamination = async (payload: CreateInitialExamPayload) => {
+  const response = await apiClient.post("/initial-examination", payload);
+  return response.data;
+};
+
+// ── System Settings & Logs ───────────────────────────────────────────
+
+export const getSystemSettings = async (): Promise<Record<string, any> | null> => {
+  try {
+    const stored = localStorage.getItem("dental_admin_settings");
+    return stored ? JSON.parse(stored) : null;
+  } catch {
+    return null;
+  }
+};
+
+export const updateSystemSettings = async (settings: Record<string, any>): Promise<boolean> => {
+  try {
+    localStorage.setItem("dental_admin_settings", JSON.stringify(settings));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const getSystemLogs = async (): Promise<SystemLog[]> => {
+  const now = new Date();
+  return [
+    {
+      id: "log-1",
+      userId: "1",
+      userName: "Dr. Admin",
+      action: "System configuration updated",
+      resource: "Settings",
+      timestamp: new Date(now.getTime() - 1000 * 60 * 12).toISOString(),
+      level: "info",
+    },
+    {
+      id: "log-2",
+      userId: "3",
+      userName: "Coordinator",
+      action: "New patient initial examination registered",
+      resource: "Examination Requests",
+      timestamp: new Date(now.getTime() - 1000 * 60 * 45).toISOString(),
+      level: "info",
+    },
+    {
+      id: "log-3",
+      userId: "2",
+      userName: "Clinic Supervisor",
+      action: "Diagnosis approved for Clinical Case #104",
+      resource: "Clinical Cases",
+      timestamp: new Date(now.getTime() - 1000 * 60 * 120).toISOString(),
+      level: "info",
+    },
+  ];
+};
+
+// ── Dashboard Stats ──────────────────────────────────────────────────
+
+export const getCoordinatorStats = async () => {
+  const [patients, requests] = await Promise.all([
+    getPatients().catch(() => []),
+    getExaminationRequestsAll().catch(() => []),
+  ]);
+
+  const pending = (requests as any[]).filter(
+    (r) => r.status === "pending" || r.status === "under_review",
+  );
+
+  return {
+    totalPatients: patients.length,
+    unassigned: pending.length,
+    inTreatment: 0,
+    completed: 0,
   };
 };
 
-export const getCoordinatorStats = async () => {
-  await delay(200);
-  return {
-    totalPatients: MOCK_PATIENTS.length,
-    unassigned: MOCK_PATIENTS.filter(p => p.status === "unassigned").length,
-    inTreatment: MOCK_PATIENTS.filter(p => p.status === "in_treatment").length,
-    completed: MOCK_PATIENTS.filter(p => p.status === "completed").length,
-    emergency: MOCK_PATIENTS.filter(p => p.triageLevel === "emergency").length,
-    avgWaitDays: 2.4,
-  };
+export const getIdleClinicalCases = async () => {
+  try {
+    const response = await apiClient.get("/clinical-cases");
+    const cases = response.data.data || [];
+
+    return cases.filter(
+      (c: any) =>
+        c.status === "assigned" || c.status === "diagnosis_pending_review",
+    );
+  } catch (error) {
+    console.error("Error fetching clinical cases:", error);
+    return [];
+  }
+};
+
+export const getStudentsForAdmin = async (): Promise<User[]> => {
+  const res = await apiClient.get("/students", {
+    params: { page: 1, limit: 100 },
+  });
+  const list = unwrapList(res);
+
+  return list.map((s: any) => {
+    const u = s.user || {};
+    const level = s.studyYear?.level;
+    return {
+      id: String(u.id ?? s.id),
+      name: u.full_name || "Unknown",
+      email: u.email || "",
+      role: "student" as UserRole,
+      phone: u.phone || undefined,
+      createdAt: s.created_at
+        ? String(s.created_at).slice(0, 10)
+        : new Date().toISOString().slice(0, 10),
+      status: u.is_active === false ? "frozen" : "active",
+      universityId: s.university_id || "",
+      academicYear: typeof level === "number" ? level : undefined,
+      cohortGroup: undefined,
+      father_name: u.father_name || "—",
+      // department: u.father_name || undefined,
+      permissions: undefined,
+    };
+  });
+};
+
+export const getStaffUsers = async (): Promise<User[]> => {
+  const res = await apiClient.get("/users", {
+    params: { page: 1, limit: 100 },
+  });
+
+  const payload = res?.data?.data ?? res?.data ?? {};
+  const raw = Array.isArray(payload)
+    ? payload
+    : Array.isArray(payload.data)
+      ? payload.data
+      : [];
+
+  const staffOnly = raw.filter((u: any) =>
+    ["admin", "coordinator", "supervisor"].includes(
+      String(u.role || "").toLowerCase(),
+    ),
+  );
+
+  return staffOnly.map(mapBackendUser);
+};
+
+export const createStudent = async (data: {
+  full_name: string;
+  father_name: string;
+  university_id: string;
+  email?: string;
+  study_year?: number;
+}) => {
+  return await apiClient.post("/students", data);
+};
+
+export const createSupervisor = async (data: {
+  full_name: string;
+  father_name: string;
+  email: string;
+  phone: string;
+}) => {
+  return await apiClient.post("/supervisors", data);
+};
+
+export const createCoordinator = async (data: {
+  full_name: string;
+  father_name: string;
+  email: string;
+  phone: string;
+}) => {
+  return await apiClient.post("/coordinators", data);
+};
+
+export const importStudents = async (file: File) => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await apiClient.post("/students/import", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
+  
+  return res.data;
+};
+
+export const createClinic = async (payload: ClinicPayload) => {
+  const response = await apiClient.post("/clinics", payload);
+  return response.data;
+};
+
+export const updateClinic = async (
+  id: number | string,
+  payload: ClinicPayload,
+) => {
+  const response = await apiClient.patch(`/clinics/${id}`, payload);
+  return response.data;
+};
+
+export const deleteClinic = async (id: number | string) => {
+  const response = await apiClient.delete(`/clinics/${id}`);
+  return response.data;
+};
+
+// ── Analytics ─────────────────────────────────────────────────────────
+
+export const getAdminAnalyticsData = async (): Promise<AdminAnalyticsData> => {
+  try {
+    const [clinics, subjects, students, cases] = await Promise.all([
+      getClinics().catch(() => []),
+      getSubjects().catch(() => []),
+      getStudentsList().catch(() => []),
+      getClinicalCasesFromApi().catch(() => []),
+    ]);
+
+    const activeStudentsCount = students.length;
+    const activeClinicsCount = clinics.length;
+
+    const now = new Date();
+
+    const currentMonthCases = cases.filter((c: any) => {
+      const dateVal = c.createdAt || c.created_at || c.submitted_at;
+      if (!dateVal) return false;
+      const caseDate = new Date(dateVal);
+      return (
+        !isNaN(caseDate.getTime()) &&
+        caseDate.getMonth() === now.getMonth() &&
+        caseDate.getFullYear() === now.getFullYear()
+      );
+    }).length;
+
+    const monthNames = [
+      "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    const monthlyMap = new Map<
+      string,
+      { month: string; newCases: number; completedCases: number }
+    >();
+
+    cases.forEach((c: any) => {
+      const dateVal = c.createdAt || c.created_at || c.submitted_at;
+      if (!dateVal) return;
+
+      const date = new Date(dateVal);
+      if (isNaN(date.getTime())) return;
+
+      const monthLabel = monthNames[date.getMonth()];
+
+      if (!monthlyMap.has(monthLabel)) {
+        monthlyMap.set(monthLabel, {
+          month: monthLabel,
+          newCases: 0,
+          completedCases: 0,
+        });
+      }
+
+      const entry = monthlyMap.get(monthLabel)!;
+      entry.newCases += 1;
+
+      if (String(c.status || "").toLowerCase() === "completed") {
+        entry.completedCases += 1;
+      }
+    });
+
+    const monthlyData = Array.from(monthlyMap.values());
+
+    const clinicAnalytics = clinics.map((c: any) => {
+      const clinicCases = cases.filter(
+        (cs: any) => String(cs.clinicId || cs.clinic_id) === String(c.id),
+      );
+      const completed = clinicCases.filter(
+        (cs: any) => String(cs.status || "").toLowerCase() === "completed",
+      ).length;
+
+      return {
+        clinicName: c.name || `Clinic #${c.id}`,
+        cases: clinicCases.length || c.totalCasesCount || 0,
+        completed: completed || c.completedCasesCount || 0,
+      };
+    });
+
+    const subjectAnalytics = subjects.map((s: any) => {
+      const subjectCases = cases.filter(
+        (c: any) => String(c.subject?.id || c.subject_id) === String(s.id),
+      );
+      const completed = subjectCases.filter(
+        (c: any) => String(c.status || "").toLowerCase() === "completed",
+      ).length;
+      const required = s.required_cases || 10;
+      const pct = required > 0 ? Math.round((completed / required) * 100) : 0;
+
+      return {
+        subjectName: s.name,
+        subjectCode: s.shortName || `SUB-${s.id}`,
+        completed,
+        required,
+        pct,
+      };
+    });
+
+    const studentAnalytics = students
+      .map((st: any) => {
+        const studentCases = cases.filter(
+          (c: any) =>
+            String(c.assignedStudent?.id || c.student_id) === String(st.id),
+        );
+        const completed = studentCases.filter(
+          (c: any) => String(c.status || "").toLowerCase() === "completed",
+        ).length;
+        const required = st.requiredCases || 10;
+        const completionPct =
+          required > 0 ? Math.round((completed / required) * 100) : 0;
+
+        return {
+          id: st.id,
+          name: st.name,
+          universityId:
+            st.universityId && st.universityId !== "—"
+              ? st.universityId
+              : st.id
+                ? `STU-${st.id}`
+                : "—",
+          academicYear: st.academicYear || "N/A",
+          completedCases: completed,
+          requiredCases: required,
+          completionPct,
+        };
+      })
+      .sort((a, b) => b.completionPct - a.completionPct);
+
+    const totalPct = subjectAnalytics.reduce((acc, curr) => acc + curr.pct, 0);
+    const calculatedOverallRate =
+      subjectAnalytics.length > 0
+        ? Math.round(totalPct / subjectAnalytics.length)
+        : 0;
+
+    return {
+      stats: {
+        activeStudents: activeStudentsCount,
+        currentMonthCases,
+        activeClinics: activeClinicsCount,
+        overallCompletionRate: calculatedOverallRate,
+      },
+      clinicData: clinicAnalytics,
+      subjectData: subjectAnalytics,
+      studentData: studentAnalytics,
+      monthlyData,
+    };
+  } catch (error) {
+    console.error("Error fetching admin analytics:", error);
+    throw error;
+  }
+};
+
+// ── Subject Diagnosis Questions ───────────────────────────────────────
+
+export interface DiagnosisOption {
+  label: string;
+  value: string;
+  displayOrder?: number;
+}
+
+export interface CreateDiagnosisQuestionPayload {
+  question: string;
+  type: string;
+  required: boolean;
+  displayOrder: number;
+  options?: DiagnosisOption[];
+}
+
+export const getSubjectDiagnosisQuestions = async (
+  subjectId: number | string,
+): Promise<any[]> => {
+  const res = await apiClient.get(`/subjects/${subjectId}/diagnosis-questions`);
+  return unwrapList(res);
+};
+
+export const createSubjectDiagnosisQuestion = async (
+  subjectId: number | string,
+  payload: CreateDiagnosisQuestionPayload,
+): Promise<any> => {
+  const res = await apiClient.post(
+    `/subjects/${subjectId}/diagnosis-questions`,
+    payload,
+  );
+  return res.data?.data ?? res.data;
 };

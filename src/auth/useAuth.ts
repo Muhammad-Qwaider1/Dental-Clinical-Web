@@ -10,7 +10,11 @@ export function useAuth() {
 
 export function getRoleHomePath(role: UserRole): string {
   switch (role) {
-    case "admin":               return "/admin";
-    case "patient_coordinator": return "/coordinator";
+    case "admin":
+      return "/admin";
+    case "patient_coordinator":
+      return "/coordinator";
+    default:
+      return "/login";
   }
 }
