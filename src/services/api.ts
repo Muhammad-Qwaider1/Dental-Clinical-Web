@@ -881,3 +881,27 @@ export const getAllUsers = async (): Promise<User[]> => {
 
   return allUsers.map(mapBackendUser);
 };
+
+export interface CreateClinicalCasePayload {
+  patient_id: string | number;
+  chief_complaint: string;
+  symptoms?: string;
+  triage_level?: 'routine' | 'urgent' | 'emergency';
+  subject_id?: string | number;
+  notes?: string;
+  diagnosis?: string;
+  clinicalFindings?: string;
+}
+
+export async function createClinicalCase(payload: CreateClinicalCasePayload) {
+  const response = await apiClient.post('/clinical-cases/existing-patient', {
+    patientId: Number(payload.patient_id),
+    subjectId: Number(payload.subject_id) || 1,
+    symptoms: payload.symptoms || '',
+    chiefComplaint: payload.chief_complaint,
+    diagnosis: payload.diagnosis || 'Diagnosis Pending',
+    clinicalFindings: payload.clinicalFindings || payload.notes || 'N/A',
+  });
+  
+  return response.data;
+}

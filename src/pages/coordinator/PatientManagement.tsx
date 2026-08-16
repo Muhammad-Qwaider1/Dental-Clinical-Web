@@ -18,12 +18,15 @@ import {
   ShieldAlert,
   ChevronLeft,
   ChevronRight,
+  PlusCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   getPatients,
   updatePatientMedicalRecords,
   registerWalkInPatient,
+  createClinicalCase,
+  getSubjects,
   type RegisterWalkInPayload,
 } from "@/services/api";
 
@@ -31,6 +34,7 @@ export default function PatientManagement() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [search, setSearch] = useState("");
   const [view, setView] = useState<"grid" | "table">("table");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
@@ -55,8 +59,45 @@ export default function PatientManagement() {
     chiefComplaint: "",
   });
 
+  // 3. New Clinical Case State
+  const [isNewCaseModalOpen, setIsNewCaseModalOpen] = useState(false);
+  const [selectedPatientForCase, setSelectedPatientForCase] =
+    useState<Patient | null>(null);
+  const [newCaseForm, setNewCaseForm] = useState({
+    chiefComplaint: "",
+    symptoms: "",
+    triageLevel: "routine" as "routine" | "urgent" | "emergency",
+    subjectId: "",
+    notes: "",
+  });
+
+  // subject 
+
+  const [subjects, setSubjects] = useState<any[]>([]);
+
+  const fetchSubjectsList = async () => {
+  try {
+    const data = await getSubjects();
+    setSubjects(data);
+  } catch (err) {
+    console.error("Failed to fetch subjects:", err);
+  }
+};
+
+//
+
+  const fetchPatientsList = async () => {
+    try {
+      const data = await getPatients();
+      setPatients(data);
+    } catch (err) {
+      console.error("Failed to fetch patients:", err);
+    }
+  };
+
   useEffect(() => {
-    getPatients().then(setPatients);
+    fetchPatientsList();
+    fetchSubjectsList();
   }, []);
 
   // Reset page when search changes
@@ -72,8 +113,9 @@ export default function PatientManagement() {
 
   const handleSaveChanges = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedPatient) return;
+    if (!selectedPatient || isSubmitting) return;
 
+    setIsSubmitting(true);
     try {
       await updatePatientMedicalRecords(selectedPatient.id, {
         medical_history: editForm.medical_history || "",
@@ -91,12 +133,16 @@ export default function PatientManagement() {
     } catch (err) {
       console.error(err);
       alert("Failed to update medical records. Check Network tab.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleRegisterPatient = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
 
+    setIsSubmitting(true);
     try {
       const payload: RegisterWalkInPayload = {
         patientInfo: {
@@ -113,9 +159,7 @@ export default function PatientManagement() {
       };
 
       await registerWalkInPatient(payload);
-
-      const updatedPatients = await getPatients();
-      setPatients(updatedPatients);
+      await fetchPatientsList();
 
       setIsRegisterModalOpen(false);
       setRegisterForm({
@@ -134,6 +178,44 @@ export default function PatientManagement() {
       alert(
         "فشل في تسجيل المريض. يرجى التحقق من البيانات المدخلة وطبيعة استجابة السيرفر.",
       );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleCreateNewCase = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedPatientForCase || isSubmitting) return;
+
+    setIsSubmitting(true);
+    try {
+      await createClinicalCase({
+        patient_id: selectedPatientForCase.id,
+        chief_complaint: newCaseForm.chiefComplaint,
+        symptoms: newCaseForm.symptoms,
+        triage_level: newCaseForm.triageLevel,
+        subject_id: newCaseForm.subjectId || undefined,
+        notes: newCaseForm.notes,
+      });
+
+      await fetchPatientsList();
+
+      setIsNewCaseModalOpen(false);
+      setSelectedPatientForCase(null);
+      setNewCaseForm({
+        chiefComplaint: "",
+        symptoms: "",
+        triageLevel: "routine",
+        subjectId: "",
+        notes: "",
+      });
+
+      alert("Clinical case opened successfully and patient directed.");
+    } catch (err) {
+      console.error("Failed to create clinical case:", err);
+      alert("An error occurred while creating the clinical case.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -145,7 +227,8 @@ export default function PatientManagement() {
       (p.phone ?? "").toLowerCase().includes(q) ||
       (p.medical_history ?? "").toLowerCase().includes(q) ||
       (p.chiefComplaint ?? "").toLowerCase().includes(q) ||
-      (p.symptoms ?? "").toLowerCase().includes(q)
+      (p.symptoms ?? "").toLowerCase().includes(q) ||
+      (p.assignedStudentName ?? "").toLowerCase().includes(q)
     );
   });
 
@@ -182,7 +265,7 @@ export default function PatientManagement() {
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search name, complaints, symptoms, history..."
+                placeholder="Search name, complaints, symptoms, student..."
                 className="w-full rounded-lg border border-[hsl(var(--color-border))] bg-card pl-9 pr-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all"
               />
             </div>
@@ -238,9 +321,6 @@ export default function PatientManagement() {
                   <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-primary min-w-[220px]">
                     Medical History & Meds
                   </th>
-                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-primary">
-                    Assigned To
-                  </th>
                   <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-primary text-right">
                     Actions
                   </th>
@@ -291,62 +371,100 @@ export default function PatientManagement() {
                       <div className="space-y-1 max-w-xs">
                         <p
                           className="text-xs text-foreground/90 font-medium line-clamp-2 leading-relaxed"
-                          title={p.chiefComplaint || p.symptoms || "No chief complaint recorded"}
+                          title={
+                            p.chiefComplaint ||
+                            p.symptoms ||
+                            "No chief complaint recorded"
+                          }
                         >
                           {p.chiefComplaint || p.symptoms || (
-                            <span className="text-muted-foreground italic">No complaint recorded</span>
+                            <span className="text-muted-foreground italic">
+                              No complaint recorded
+                            </span>
                           )}
                         </p>
                       </div>
                     </td>
 
-                    {/* 4. Medical Records (History, Meds, Allergies) */}
+                    {/* 4. Medical Records */}
                     <td className="px-4 py-3 align-middle">
                       <div className="space-y-1 text-xs max-w-xs">
                         {p.medical_history && (
-                          <div className="flex items-start gap-1 text-muted-foreground truncate" title={p.medical_history}>
-                            <Activity size={12} className="mt-0.5 text-primary flex-shrink-0" />
-                            <span className="truncate">{p.medical_history}</span>
+                          <div
+                            className="flex items-start gap-1 text-muted-foreground truncate"
+                            title={p.medical_history}
+                          >
+                            <Activity
+                              size={12}
+                              className="mt-0.5 text-primary flex-shrink-0"
+                            />
+                            <span className="truncate">
+                              {p.medical_history}
+                            </span>
                           </div>
                         )}
                         {p.current_medications && (
-                          <div className="flex items-start gap-1 text-muted-foreground truncate" title={p.current_medications}>
-                            <Pill size={12} className="mt-0.5 text-cyan-400 flex-shrink-0" />
-                            <span className="truncate">{p.current_medications}</span>
+                          <div
+                            className="flex items-start gap-1 text-muted-foreground truncate"
+                            title={p.current_medications}
+                          >
+                            <Pill
+                              size={12}
+                              className="mt-0.5 text-cyan-400 flex-shrink-0"
+                            />
+                            <span className="truncate">
+                              {p.current_medications}
+                            </span>
                           </div>
                         )}
-                        {p.allergies && p.allergies.toLowerCase() !== "none" && (
-                          <div className="flex items-start gap-1 text-red-400 font-medium truncate" title={p.allergies}>
-                            <ShieldAlert size={12} className="mt-0.5 flex-shrink-0" />
-                            <span className="truncate">{p.allergies}</span>
-                          </div>
-                        )}
-                        {!p.medical_history && !p.current_medications && (!p.allergies || p.allergies.toLowerCase() === "none") && (
-                          <span className="text-muted-foreground/60 text-xs">—</span>
-                        )}
+                        {p.allergies &&
+                          p.allergies.toLowerCase() !== "none" && (
+                            <div
+                              className="flex items-start gap-1 text-red-400 font-medium truncate"
+                              title={p.allergies}
+                            >
+                              <ShieldAlert
+                                size={12}
+                                className="mt-0.5 flex-shrink-0"
+                              />
+                              <span className="truncate">{p.allergies}</span>
+                            </div>
+                          )}
+                        {!p.medical_history &&
+                          !p.current_medications &&
+                          (!p.allergies ||
+                            p.allergies.toLowerCase() === "none") && (
+                            <span className="text-muted-foreground/60 text-xs">
+                              —
+                            </span>
+                          )}
                       </div>
                     </td>
 
-                    {/* 5. Assigned To */}
-                    <td className="px-4 py-3 align-middle whitespace-nowrap">
-                      {p.assignedStudentName ? (
-                        <span className="inline-flex items-center gap-1 text-xs text-foreground bg-[hsl(var(--color-raised))] px-2.5 py-1 rounded-md border border-[hsl(var(--color-border))]">
-                          <User size={12} className="text-primary" />
-                          {p.assignedStudentName}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground/70 italic">Unassigned</span>
-                      )}
-                    </td>
+
 
                     {/* 6. Actions */}
                     <td className="px-4 py-3 align-middle text-right whitespace-nowrap">
-                      <button
-                        onClick={() => handleOpenProfile(p)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[hsl(var(--color-border))] text-primary hover:bg-[hsl(var(--color-primary)/0.12)] hover:border-primary/40 transition-all shadow-sm"
-                      >
-                        <Edit3 size={13} /> View Profile
-                      </button>
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          onClick={() => {
+                            setSelectedPatientForCase(p);
+                            setIsNewCaseModalOpen(true);
+                          }}
+                          className="flex items-center gap-1 rounded-lg bg-teal-600/20 px-2.5 py-1.5 text-xs font-medium text-teal-400 hover:bg-teal-600/30 transition-colors"
+                          title="Open New Clinical Case"
+                        >
+                          <PlusCircle size={14} />
+                          <span>New Case</span>
+                        </button>
+
+                        <button
+                          onClick={() => handleOpenProfile(p)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[hsl(var(--color-border))] text-primary hover:bg-[hsl(var(--color-primary)/0.12)] hover:border-primary/40 transition-all shadow-sm"
+                        >
+                          <Edit3 size={13} /> View Profile
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -395,8 +513,18 @@ export default function PatientManagement() {
 
                   {/* Details Pill */}
                   <div className="text-[11px] text-muted-foreground bg-[hsl(var(--color-raised)/0.5)] px-2.5 py-1 rounded-md flex items-center justify-between">
-                    <span>Age: <strong className="text-foreground">{p.age > 0 ? `${p.age}y` : "—"}</strong></span>
-                    <span>Gender: <strong className="text-foreground capitalize">{p.gender}</strong></span>
+                    <span>
+                      Age:{" "}
+                      <strong className="text-foreground">
+                        {p.age > 0 ? `${p.age}y` : "—"}
+                      </strong>
+                    </span>
+                    <span>
+                      Gender:{" "}
+                      <strong className="text-foreground capitalize">
+                        {p.gender}
+                      </strong>
+                    </span>
                   </div>
 
                   {/* Complaint & Medical History */}
@@ -406,14 +534,18 @@ export default function PatientManagement() {
                         Chief Complaint
                       </span>
                       <p className="text-foreground/90 line-clamp-2 text-xs leading-snug">
-                        {p.chiefComplaint || p.symptoms || "No complaint recorded"}
+                        {p.chiefComplaint ||
+                          p.symptoms ||
+                          "No complaint recorded"}
                       </p>
                     </div>
 
                     {p.allergies && p.allergies.toLowerCase() !== "none" && (
                       <div className="bg-red-500/10 border border-red-500/20 rounded-md p-1.5 flex items-center gap-1.5 text-red-400 text-[11px]">
                         <AlertCircle size={13} className="flex-shrink-0" />
-                        <span className="truncate font-medium">Allergies: {p.allergies}</span>
+                        <span className="truncate font-medium">
+                          Allergies: {p.allergies}
+                        </span>
                       </div>
                     )}
                   </div>
@@ -421,18 +553,25 @@ export default function PatientManagement() {
 
                 {/* Footer Action */}
                 <div className="pt-3 border-t border-[hsl(var(--color-border)/0.5)] space-y-2">
-                  <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                    <span>Assigned To:</span>
-                    <span className="font-semibold text-foreground truncate max-w-[120px]">
-                      {p.assignedStudentName || "Unassigned"}
-                    </span>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => {
+                        setSelectedPatientForCase(p);
+                        setIsNewCaseModalOpen(true);
+                      }}
+                      className="flex-1 flex items-center justify-center gap-1 rounded-lg bg-teal-600/20 py-2 text-xs font-medium text-teal-400 hover:bg-teal-600/30 transition-colors"
+                    >
+                      <PlusCircle size={14} />
+                      <span>New Case</span>
+                    </button>
+                    <button
+                      onClick={() => handleOpenProfile(p)}
+                      className="flex-1 text-center py-2 text-xs font-semibold rounded-lg bg-[hsl(var(--color-primary)/0.12)] text-primary hover:bg-primary hover:text-[#031716] transition-all"
+                    >
+                      View Profile
+                    </button>
                   </div>
-                  <button
-                    onClick={() => handleOpenProfile(p)}
-                    className="w-full text-center py-2 text-xs font-semibold rounded-lg bg-[hsl(var(--color-primary)/0.12)] text-primary hover:bg-primary hover:text-[#031716] transition-all"
-                  >
-                    View Profile →
-                  </button>
                 </div>
               </div>
             ))}
@@ -606,9 +745,10 @@ export default function PatientManagement() {
                 </button>
                 <button
                   type="submit"
-                  className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-[#031716] hover:bg-[#6BA3BE] transition-colors"
+                  disabled={isSubmitting}
+                  className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-[#031716] hover:bg-[#6BA3BE] transition-colors disabled:opacity-50"
                 >
-                  <Save size={14} /> Save
+                  <Save size={14} /> {isSubmitting ? "Saving..." : "Save"}
                 </button>
               </div>
             </form>
@@ -829,9 +969,104 @@ export default function PatientManagement() {
                 </button>
                 <button
                   type="submit"
-                  className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-[#031716] hover:bg-[#6BA3BE] transition-colors"
+                  disabled={isSubmitting}
+                  className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-[#031716] hover:bg-[#6BA3BE] transition-colors disabled:opacity-50"
                 >
-                  <UserPlus size={14} /> Register
+                  <UserPlus size={14} /> {isSubmitting ? "Registering..." : "Register"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {isNewCaseModalOpen && selectedPatientForCase && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
+          <div className="w-full max-w-lg rounded-xl border border-[hsl(var(--color-border))] bg-card p-6 shadow-2xl space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto text-right dir-rtl">
+            <div className="flex items-center justify-between border-b border-[hsl(var(--color-border))] pb-3">
+              <h3 className="text-base font-bold text-white">
+               Opening a new clinical case:{" "}
+                <span className="text-primary">
+                  {selectedPatientForCase.full_name}
+                </span>
+              </h3>
+              <button
+                onClick={() => setIsNewCaseModalOpen(false)}
+                className="p-1 rounded-md text-muted-foreground hover:bg-[hsl(var(--color-raised))] hover:text-foreground transition-colors"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateNewCase} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-gray-300 mb-1">
+                  Required Material/Clinic
+                </label>
+                <select
+  value={newCaseForm.subjectId}
+  onChange={(e) =>
+    setNewCaseForm({ ...newCaseForm, subjectId: e.target.value })
+  }
+  className="w-full rounded-lg border border-[hsl(var(--color-border))] bg-muted p-2.5 text-sm text-foreground focus:border-primary focus:outline-none"
+  required
+>
+  <option value="">Choose the material...</option>
+  {subjects.map((subject) => (
+    <option key={subject.id} value={subject.id}>
+      {subject.name}
+    </option>
+  ))}
+</select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-300 mb-1">
+                 Chief Complaint
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Example: Severe pain in the lower molar when drinking"
+                  value={newCaseForm.chiefComplaint}
+                  onChange={(e) =>
+                    setNewCaseForm({
+                      ...newCaseForm,
+                      chiefComplaint: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-lg border border-[hsl(var(--color-border))] bg-[hsl(var(--color-raised)/0.4)] p-2.5 text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-300 mb-1">
+                  Symptoms and details
+                </label>
+                <textarea
+                  rows={2}
+                  value={newCaseForm.symptoms}
+                  onChange={(e) =>
+                    setNewCaseForm({ ...newCaseForm, symptoms: e.target.value })
+                  }
+                  className="w-full rounded-lg border border-[hsl(var(--color-border))] bg-[hsl(var(--color-raised)/0.4)] p-2.5 text-sm text-foreground focus:border-primary focus:outline-none resize-y"
+                />
+              </div>
+
+              <div className="flex justify-end gap-3 pt-3 border-t border-[hsl(var(--color-border))]">
+                <button
+                  type="button"
+                  onClick={() => setIsNewCaseModalOpen(false)}
+                  className="rounded-lg border border-[hsl(var(--color-border))] px-4 py-2 text-xs font-semibold text-gray-300 hover:bg-white/5"
+                >
+                  cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-[#031716] hover:bg-[#6BA3BE] transition-colors disabled:opacity-50"
+                >
+                  {isSubmitting ? "Creating a state and directing..." : "Create State & Direct"}
                 </button>
               </div>
             </form>
