@@ -1,50 +1,54 @@
 # Dental Academy 🦷
+> **Clinical Training & Management System for Dental Faculties**
 
-**نظام إدارة التدريب السريري لكلية طب الأسنان**
+![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.0-3178C6?style=flat-square&logo=typescript)
+![Vite](https://img.shields.io/badge/Vite-6.0-646CFF?style=flat-square&logo=vite)
+![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=flat-square&logo=tailwindcss)
 
-منصة متكاملة لبناء الخبرة العملية لطلاب طب الأسنان من خلال إدارة الحالات السريرية، تتبع أداء الطلاب، وتنسيق المرضى في العيادات التعليمية، ويعد هذا المشروع جزءًا من مشروع أكبر يهدف إلى رقمنة التعليم السريري في كليات طب الأسنان.
-
----
-
-## ✨ المميزات الحالية
-
-- **نظام مصادقة متعدد الأدوار** (Admin + Patient Coordinator)
-- **إدارة المستخدمين والطلاب** (User Management)
-- **إدارة المرضى** مع تصنيف الحالات (Triage)
-- **توزيع الحالات** (Case Routing)
-- **إعدادات أكاديمية وإدارة العيادات**
-- **تحليلات أداء** (Analytics)
-- **دعم كامل للغة العربية** والإنجليزية
+A web platform built to digitize and streamline clinical education in dental universities. It manages patient intake, automates case routing to students, tracks clinical performance, and simplifies academic clinic operations.
 
 ---
 
-## 🛠️ التقنيات المستخدمة
+## 🔑 Key Features
 
-- **Frontend**: React 19 + TypeScript + Vite
-- **Styling**: Tailwind CSS + shadcn/ui + Custom Dental Design System
-- **Routing**: React Router v7
-- **Data Fetching**: TanStack Query (React Query)
-- **UI Components**: Radix UI + Lucide Icons
-- **Internationalization**: i18next
-- **State Management**: Context API + React Query
+* **Role-Based Access Control:** Dedicated portals and permissions for Admins, Patient Coordinators, and Clinical Instructors.
+* **Patient Triage & Case Routing:** Streamlined patient registration, severity classification, and automated case assignment.
+* **Academic & Clinic Management:** Configurable clinic schedules, capacity limits, and clinical course requirements.
+* **Performance Analytics:** Real-time dashboards monitoring student progress, evaluation tracking, and clinic throughput.
+* **Full Localization (i18n):** Native Arabic (RTL) and English (LTR) language support.
 
 ---
 
-## 🚀 كيفية التشغيل
+## 🛠️ Tech Stack
 
-### المتطلبات
-- Node.js (v18 أو أعلى)
-- pnpm (مفضل) أو npm
+| Category | Technology |
+| :--- | :--- |
+| **Core Framework** | React 19 + TypeScript + Vite |
+| **Styling & UI** | Tailwind CSS + shadcn/ui + Radix UI |
+| **Routing** | React Router v7 |
+| **State & Data Fetching** | TanStack Query (React Query) + Context API |
+| **Icons & i18n** | Lucide Icons + i18next |
 
-### الخطوات
+---
 
-```bash
-# 1. استنساخ المشروع
-git clone https://github.com/Muhammad-Qwaider1/dental-academy.git
-cd dental-academy
+## 🚀 Getting Started
 
-# 2. تثبيت الحزم
+### Prerequisites
+
+Ensure you have the following installed locally:
+* **Node.js**: `v18.0.0` or higher
+* **pnpm**: `v8.0.0` or higher (recommended)
+
+### Installation
+
+1. **Clone the repository:**
+   ```bash
+   git clone [https://github.com/Muhammad-Qwaider1/Dental-Clinical-Web.git](https://github.com/Muhammad-Qwaider1/Dental-Clinical-Web.git)
+   cd Dental-Clinical-Web
+
+1. Install dependencies : 
 pnpm install
 
-# 3. تشغيل المشروع
+2. Start the development server : 
 pnpm dev
